@@ -1,0 +1,23 @@
+name: macos-swift
+on:
+  push:
+    paths: ['macos-swift/**', '.github/workflows/macos-swift.yml']
+  pull_request:
+    paths: ['macos-swift/**']
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: macos-swift } }
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+        working-directory: .
+      - uses: actions/checkout@v4
+      - name: is .build still here from an earlier run (sticky)?
+        run: ls -d .build 2>/dev/null && echo sticky=yes || echo sticky=no
+      - uses: actions/cache@v4
+        with:
+          path: macos-swift/.build
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('macos-swift/Package.swift') }}
+      - run: time swift test

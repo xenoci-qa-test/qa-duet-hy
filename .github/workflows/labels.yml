@@ -1,0 +1,27 @@
+# Probe: which machine does each XenoCI label give, and how long until a job is picked up.
+name: labels
+on:
+  push:
+    paths: ['.github/workflows/labels.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [xenoci-macos-latest, xenoci-standard]
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 10
+    steps:
+      - name: machine
+        run: |
+          exec > >(tee -a "$GITHUB_STEP_SUMMARY") 2>&1
+          echo '```'
+          echo "label=${{ matrix.label }} picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME os=$RUNNER_OS arch=$RUNNER_ARCH"
+          uname -a
+          (sw_vers || cat /etc/os-release) 2>/dev/null
+          nproc 2>/dev/null || sysctl -n hw.ncpu
+          df -h . | tail -1
+          for t in node npm xcodebuild swift flutter pod ruby java docker; do printf '%s: ' $t; ($t --version 2>/dev/null || $t -version 2>/dev/null) | head -1 || echo missing; done
+          echo '```'

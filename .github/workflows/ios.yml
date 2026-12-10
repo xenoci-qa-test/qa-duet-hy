@@ -1,0 +1,24 @@
+name: ios
+on:
+  push:
+    paths: ['ios-spm/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: ios-spm } }
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+        working-directory: .
+      - uses: actions/checkout@v4
+      - name: sticky check (derived data from an earlier run?)
+        run: if [ -d ~/dd-greeter ]; then echo "sticky=yes"; else echo "sticky=no"; fi
+      - run: xcodebuild -version && xcrun simctl list devices available | head -20
+      - name: test on an iOS simulator
+        run: |
+          DEST=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          time xcodebuild test -scheme Greeter -destination "id=$DEST" -derivedDataPath ~/dd-greeter | tail -30

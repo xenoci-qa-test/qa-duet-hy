@@ -1,0 +1,19 @@
+name: flutter
+on:
+  push:
+    paths: ['.github/workflows/flutter.yml']
+  workflow_dispatch:
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 30
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"; which flutter || echo "flutter not preinstalled"
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter create --platforms=ios qa_app
+      - working-directory: qa_app
+        run: time flutter build ios --simulator --debug

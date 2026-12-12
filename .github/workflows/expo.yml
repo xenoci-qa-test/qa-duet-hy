@@ -12,7 +12,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
-      - run: for t in node npm pod ruby; do printf "%s: " $t; command -v $t || echo missing; done
+      - run: |
+          for t in node npm pod ruby; do printf "%s: " $t; command -v $t || echo missing; done
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npx --yes create-expo-app@latest qa-expo --template blank --no-install && cd qa-expo && npm install

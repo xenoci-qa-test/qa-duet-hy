@@ -1,0 +1,22 @@
+name: expo
+on:
+  push:
+    paths: ['.github/workflows/expo.yml']
+  workflow_dispatch:
+concurrency:
+  group: expo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 40
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+      - run: for t in node npm pod ruby; do printf "%s: " $t; command -v $t || echo missing; done
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npx --yes create-expo-app@latest qa-expo --template blank --no-install && cd qa-expo && npm install
+      - working-directory: qa-expo
+        run: npx expo prebuild -p ios --no-install && cd ios && pod install
+      - working-directory: qa-expo/ios
+        run: time xcodebuild -workspace qaexpo.xcworkspace -scheme qaexpo -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20

@@ -1,16 +1,18 @@
-# Probe: which machine does each XenoCI label give, and how long until a job is picked up.
+# Probe: which machine does each XenoCI/XenoBox label (old and new names) give, and how long until a job is picked up.
 name: labels
 on:
   push:
     paths: ['.github/workflows/labels.yml']
-  pull_request:
   workflow_dispatch:
+concurrency:
+  group: labels-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   probe:
     strategy:
       fail-fast: false
       matrix:
-        label: [xenoci-macos-latest, xenoci-standard]
+        label: [xenoci-macos, xenoci, xenoci-standard, xenobox, xenobox-standard]
     runs-on: ${{ matrix.label }}
     timeout-minutes: 10
     steps:
@@ -21,7 +23,10 @@ jobs:
           echo "label=${{ matrix.label }} picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME os=$RUNNER_OS arch=$RUNNER_ARCH"
           uname -a
           (sw_vers || cat /etc/os-release) 2>/dev/null
-          nproc 2>/dev/null || sysctl -n hw.ncpu
+          echo "cpu=$(nproc 2>/dev/null || sysctl -n hw.ncpu) mem=$(sysctl -n hw.memsize 2>/dev/null)"
           df -h . | tail -1
-          for t in node npm xcodebuild swift flutter pod ruby java docker; do printf '%s: ' $t; ($t --version 2>/dev/null || $t -version 2>/dev/null) | head -1 || echo missing; done
+          echo "git=$(command -v git) home=$HOME tz=$(date +%z)"
+          for t in node npm xcodebuild swift flutter pod ruby java docker; do
+            if command -v $t >/dev/null; then printf '%s: ' $t; ($t --version 2>/dev/null || $t -version 2>&1) | head -1; else echo "$t: missing"; fi
+          done
           echo '```'

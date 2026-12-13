@@ -28,9 +28,8 @@ jobs:
         with:
           path: |
             ~/.npm
-            rnapp/ios/Pods
             ~/Library/Caches/CocoaPods
-          key: rnb-rn-0.76-v1
+          key: rnb-rn-0.76-v2
       - name: create app
         run: |
           echo "cache-hit=${{ steps.c.outputs.cache-hit }}"

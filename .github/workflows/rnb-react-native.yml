@@ -37,7 +37,12 @@ jobs:
           start=$(date +%s)
           set -o pipefail
           npx --yes @react-native-community/cli@15 init RnApp --version 0.76.5 --directory rnapp --skip-git-init --install-pods false --pm npm 2>&1 | tail -15
-          test -d rnapp/node_modules/react-native || (cd rnapp && npm install --no-audit --no-fund 2>&1 | tail -15)
+          ls rnapp/node_modules | wc -l; ls rnapp/node_modules/react-native 2>&1 | head -20
+          if [ ! -f rnapp/node_modules/react-native/scripts/react_native_pods.rb ]; then
+            echo "RNB_MISSING react_native_pods.rb after init; reinstalling"
+            (cd rnapp && rm -rf node_modules && npm ci --no-audit --no-fund 2>&1 | tail -15)
+            ls rnapp/node_modules/react-native/scripts 2>&1 | head -5
+          fi
           ls rnapp rnapp/ios
           echo "RNB_SECONDS init=$(( $(date +%s) - start ))"
       - name: pod install

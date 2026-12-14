@@ -7,9 +7,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME labels-ok"
-  container-on-mac:
-    runs-on: xenoci-macos-latest
+  default-labels:
+    runs-on: [self-hosted, macOS, ARM64, xenoci-macos-latest]
     timeout-minutes: 5
-    container: node:20
     steps:
-      - run: node --version
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME default-labels-ok"

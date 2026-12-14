@@ -1,0 +1,15 @@
+name: selfhosted
+on:
+  workflow_dispatch:
+jobs:
+  list-label:
+    runs-on: [self-hosted, xenoci-macos-latest]
+    timeout-minutes: 5
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME labels-ok"
+  container-on-mac:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 5
+    container: node:20
+    steps:
+      - run: node --version

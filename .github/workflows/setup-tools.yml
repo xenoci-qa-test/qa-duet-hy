@@ -1,0 +1,22 @@
+name: setup-tools
+on:
+  workflow_dispatch:
+jobs:
+  tools:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: date -u +%T
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: date -u +%T && node --version && which node
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: date -u +%T && python --version && which python
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: date -u +%T && java -version 2>&1 | head -1 && echo "$JAVA_HOME"

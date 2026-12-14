@@ -1,0 +1,14 @@
+name: timeout
+on:
+  workflow_dispatch:
+jobs:
+  over-time:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+      - name: sleep past the 1 minute limit
+        run: |
+          date -u +%T
+          sleep 150
+          echo "should never print"

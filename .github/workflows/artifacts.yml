@@ -1,0 +1,32 @@
+name: artifacts
+on:
+  workflow_dispatch:
+jobs:
+  upload:
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          mkdir -p out
+          head -c 52428800 /dev/urandom > out/blob.bin
+          (cd out && shasum -a 256 blob.bin | tee blob.sha256)
+          date -u +%T
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blob
+          path: out/
+          retention-days: 1
+      - run: date -u +%T
+  download:
+    needs: upload
+    runs-on: xenoci-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: date -u +%T
+      - uses: actions/download-artifact@v4
+        with:
+          name: blob
+          path: got
+      - run: |
+          date -u +%T
+          cd got && shasum -a 256 -c blob.sha256

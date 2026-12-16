@@ -1,0 +1,26 @@
+name: xcrun-probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: which xcrun
+        run: |
+          type -a xcrun || true
+          ls -l "$(command -v xcrun)" || true
+          echo "DEVELOPER_DIR=${DEVELOPER_DIR:-unset}"
+          xcode-select -p
+      - name: probes
+        run: |
+          set +e
+          try() { echo "== $*"; ( "$@" ) > /tmp/o.txt 2>&1; rc=$?; head -3 /tmp/o.txt; echo "rc=$rc"; }
+          try xcrun --version
+          try xcrun clang --version
+          try /usr/bin/arch -arm64 xcrun clang --version
+          try /usr/bin/arch -arm64e xcrun clang --version
+          try /usr/bin/arch -arm64e /usr/bin/xcrun clang --version
+          echo 'int x;' > /tmp/a.c
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          try /usr/bin/arch -arm64e xcrun clang -x c -arch arm64 -arch x86_64 /tmp/a.c -dynamiclib -isysroot "$SDK" -o /tmp/a.dylib
+          try xcrun clang -x c -arch arm64 -arch x86_64 /tmp/a.c -dynamiclib -isysroot "$SDK" -o /tmp/b.dylib

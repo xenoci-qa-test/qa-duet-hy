@@ -1,0 +1,48 @@
+name: rnb-sticky
+on: workflow_dispatch
+concurrency:
+  group: rnb-sticky
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { clean: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: app (reuse if kept)
+        run: |
+          start=$(date +%s)
+          if [ -d rnapp/node_modules/react-native ]; then echo "RNB_KEPT app=yes"; else
+            echo "RNB_KEPT app=no"
+            npx --yes @react-native-community/cli@15 init RnApp --version 0.76.5 --directory rnapp --skip-git-init --install-pods false --pm npm 2>&1 | tail -5
+          fi
+          [ -d rnapp/ios/Pods ] && echo "RNB_KEPT pods=yes" || echo "RNB_KEPT pods=no"
+          [ -d rnapp/ios/build ] && echo "RNB_KEPT derived=yes" || echo "RNB_KEPT derived=no"
+          echo "RNB_SECONDS app=$(( $(date +%s) - start ))"
+      - name: pod install
+        working-directory: rnapp/ios
+        run: |
+          start=$(date +%s)
+          pod install 2>&1 | tail -3
+          echo "RNB_SECONDS pods=$(( $(date +%s) - start ))"
+      - name: build
+        working-directory: rnapp/ios
+        run: |
+          start=$(date +%s)
+          set -o pipefail
+          xcodebuild -workspace RnApp.xcworkspace -scheme RnApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -3
+          echo "RNB_SECONDS build=$(( $(date +%s) - start ))"
+      - name: who holds the workspace disk
+        if: always()
+        run: |
+          d=$(cd "$GITHUB_WORKSPACE/../.." && pwd)
+          echo "workspace_root=$d"
+          lsof -n 2>/dev/null | grep -F "$d" | awk '{print $1}' | sort | uniq -c | sort -rn | head -10 || true
+          pkill -x ibtoold || true
+          xcrun simctl shutdown all 2>/dev/null || true
+          sleep 3
+          echo "after cleanup:"
+          lsof -n 2>/dev/null | grep -F "$d" | awk '{print $1}' | sort | uniq -c | sort -rn | head -10 || true

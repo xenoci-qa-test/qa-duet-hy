@@ -1,0 +1,16 @@
+name: cancel
+on:
+  workflow_dispatch:
+jobs:
+  long:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+      - name: wait to be cancelled
+        run: |
+          trap 'echo "got signal at $(date -u +%FT%TZ)"; exit 143' TERM INT
+          for i in $(seq 1 600); do echo "tick $i $(date -u +%T)"; sleep 1; done
+      - name: cleanup after cancel
+        if: cancelled()
+        run: echo "cleanup step ran at $(date -u +%FT%TZ)"

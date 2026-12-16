@@ -1,0 +1,18 @@
+name: flutter-nowrap
+on: workflow_dispatch
+concurrency:
+  group: flutter-nowrap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: |
+          type -a xcrun
+          flutter create --platforms=ios qa_app
+      - working-directory: qa_app
+        run: time flutter build ios --simulator --debug

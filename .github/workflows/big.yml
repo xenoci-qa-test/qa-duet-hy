@@ -1,0 +1,23 @@
+name: big
+on:
+  workflow_dispatch:
+jobs:
+  wikipedia:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - run: echo "run=${{ github.run_id }} picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+      - uses: actions/checkout@v4
+        with:
+          repository: wikimedia/wikipedia-ios
+          path: wikipedia-ios
+      - name: build for the simulator (no signing)
+        working-directory: wikipedia-ios
+        run: |
+          du -sh .
+          scripts/setup_bundle_id ci
+          ls -d ~/Library/Developer/Xcode/DerivedData/Wikipedia-* 2>/dev/null && echo "derived_data=found" || echo "derived_data=none"
+          SECONDS=0
+          xcodebuild -project Wikipedia.xcodeproj -scheme Wikipedia -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | grep -E ' error:|BUILD' | head -20
+          echo "rc=${PIPESTATUS[0]} build_seconds=$SECONDS"

@@ -1,0 +1,23 @@
+name: cancel-queued
+on: workflow_dispatch
+permissions:
+  actions: write
+  contents: read
+jobs:
+  j:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "CQ n=${{ matrix.n }} start=$(date -u +%H:%M:%S)"
+          trap 'echo "CQ n=${{ matrix.n }} got TERM at $(date -u +%H:%M:%S)"; exit 143' TERM
+          sleep 40
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel")
+          echo "CQ n=${{ matrix.n }} cancel_http=$code at $(date -u +%H:%M:%S)"
+          sleep 120 & wait $!

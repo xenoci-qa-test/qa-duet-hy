@@ -1,0 +1,24 @@
+name: ios-test
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nalexn/clean-architecture-swiftui
+          path: ca
+      - name: pick simulator
+        run: |
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$id"
+      - name: test
+        working-directory: ca
+        run: |
+          start=$(date +%s)
+          set -o pipefail
+          xcodebuild test -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 40
+          echo "IOSTEST seconds=$(( $(date +%s) - start ))"

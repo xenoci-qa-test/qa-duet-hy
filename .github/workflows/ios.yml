@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    runs-on: xenoci-macos-latest
+    runs-on: xenobox-macos-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: ios-spm } }
     steps:

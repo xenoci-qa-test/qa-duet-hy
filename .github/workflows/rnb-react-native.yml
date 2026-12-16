@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: xenoci-macos-latest
+    runs-on: xenobox-macos-latest
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -22,17 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: restore npm and pods
-        id: c
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.npm
-            ~/Library/Caches/CocoaPods
-          key: rnb-rn-0.76-v2
       - name: create app
         run: |
-          echo "cache-hit=${{ steps.c.outputs.cache-hit }}"
           start=$(date +%s)
           set -o pipefail
           npx --yes @react-native-community/cli@15 init RnApp --version 0.76.5 --directory rnapp --skip-git-init --install-pods false --pm npm 2>&1 | tail -15

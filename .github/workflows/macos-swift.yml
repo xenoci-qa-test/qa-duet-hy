@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 jobs:
   test:
-    runs-on: xenoci-macos-latest
+    runs-on: xenobox-macos-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: macos-swift } }
     steps:
@@ -16,8 +16,4 @@ jobs:
       - uses: actions/checkout@v4
       - name: is .build still here from an earlier run (sticky)?
         run: ls -d .build 2>/dev/null && echo sticky=yes || echo sticky=no
-      - uses: actions/cache@v4
-        with:
-          path: macos-swift/.build
-          key: swiftpm-${{ runner.os }}-${{ hashFiles('macos-swift/Package.swift') }}
       - run: time swift test

@@ -1,0 +1,24 @@
+name: sticky
+on:
+  workflow_dispatch:
+jobs:
+  disk:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: look for the marker from the previous run
+        run: |
+          echo "run=${{ github.run_id }} attempt=${{ github.run_attempt }} picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME host=$(hostname -s)"
+          echo "workspace=$GITHUB_WORKSPACE home=$HOME tool_cache=$RUNNER_TOOL_CACHE temp=$RUNNER_TEMP"
+          for d in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.." "$HOME" "$RUNNER_TOOL_CACHE" "$HOME/Library/Caches"; do
+            f="$d/qa-sticky-marker.txt"
+            if [ -f "$f" ]; then echo "FOUND $f: $(cat "$f")"; else echo "none $f"; fi
+          done
+          ls -la "$GITHUB_WORKSPACE/.." | head -20
+          df -h "$GITHUB_WORKSPACE" | tail -1
+      - name: leave a marker for the next run
+        run: |
+          for d in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.." "$HOME" "$RUNNER_TOOL_CACHE" "$HOME/Library/Caches"; do
+            echo "run=${{ github.run_id }} at=$(date -u +%FT%TZ)" > "$d/qa-sticky-marker.txt" 2>/dev/null && echo "wrote $d" || echo "cannot write $d"
+          done

@@ -1,0 +1,23 @@
+name: fail
+on:
+  workflow_dispatch:
+jobs:
+  exit3:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
+      - name: fail on purpose
+        run: |
+          echo "about to fail with exit 3"
+          echo "::error file=README.md,line=1::QA probe failure on purpose"
+          exit 3
+      - name: never runs
+        run: echo "should not print"
+  later:
+    needs: exit3
+    if: always()
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "dependent job after failure, picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"

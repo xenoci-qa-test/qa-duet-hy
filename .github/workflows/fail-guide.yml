@@ -1,0 +1,20 @@
+name: fail-guide
+on: workflow_dispatch
+jobs:
+  bad-xcode:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: DEVELOPER_DIR=/Applications/Xcode_99.app/Contents/Developer xcodebuild -version
+  bad-sim:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: xcrun simctl boot "iPhone 99 Pro"
+  bad-package:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir p && cd p && npm init -y >/dev/null
+          npm install left-pad-does-not-exist-qa-xyz

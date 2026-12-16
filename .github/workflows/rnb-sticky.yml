@@ -38,11 +38,13 @@ jobs:
       - name: who holds the workspace disk
         if: always()
         run: |
-          d=$(cd "$GITHUB_WORKSPACE/../.." && pwd)
-          echo "workspace_root=$d"
-          lsof -n 2>/dev/null | grep -F "$d" | awk '{print $1}' | sort | uniq -c | sort -rn | head -10 || true
+          real=$(cd "$GITHUB_WORKSPACE/../.." && pwd -P)
+          echo "workspace_real=$real"
+          holders() { lsof -n 2>/dev/null | grep -E "xenoci-disk|actions-runner/_work" | awk '{print $1}' | sort | uniq -c | sort -rn | head -12; }
+          echo "before cleanup:"; holders || true
           pkill -x ibtoold || true
+          pkill -f XCBBuildService || true
+          pkill -f SWBBuildService || true
           xcrun simctl shutdown all 2>/dev/null || true
-          sleep 3
-          echo "after cleanup:"
-          lsof -n 2>/dev/null | grep -F "$d" | awk '{print $1}' | sort | uniq -c | sort -rn | head -10 || true
+          sleep 5
+          echo "after cleanup:"; holders || true

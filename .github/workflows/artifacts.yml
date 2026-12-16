@@ -1,32 +1,26 @@
 name: artifacts
-on:
-  workflow_dispatch:
+on: workflow_dispatch
 jobs:
-  upload:
-    runs-on: xenoci-macos-latest
+  up:
+    runs-on: xenobox-macos-latest
     timeout-minutes: 10
     steps:
       - run: |
-          mkdir -p out
-          head -c 52428800 /dev/urandom > out/blob.bin
-          (cd out && shasum -a 256 blob.bin | tee blob.sha256)
-          date -u +%T
+          mkdir out && mkfile -n 200m out/big.bin && echo hello > out/small.txt
+          (cd out && shasum -a 256 big.bin | tee big.sha)
+          echo "UP start=$(date -u +%H:%M:%S)"
       - uses: actions/upload-artifact@v4
-        with:
-          name: blob
-          path: out/
-          retention-days: 1
-      - run: date -u +%T
-  download:
-    needs: upload
-    runs-on: xenoci-macos-latest
+        with: { name: qa-blob, path: out/, compression-level: 0 }
+      - run: echo "UP end=$(date -u +%H:%M:%S)"
+  down:
+    needs: up
+    runs-on: xenobox-macos-latest
     timeout-minutes: 10
     steps:
-      - run: date -u +%T
+      - run: echo "DOWN start=$(date -u +%H:%M:%S)"
       - uses: actions/download-artifact@v4
-        with:
-          name: blob
-          path: got
+        with: { name: qa-blob, path: in/ }
       - run: |
-          date -u +%T
-          cd got && shasum -a 256 -c blob.sha256
+          echo "DOWN end=$(date -u +%H:%M:%S)"
+          ls -l in/
+          cd in && shasum -a 256 -c big.sha

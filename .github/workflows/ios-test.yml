@@ -19,6 +19,9 @@ jobs:
         working-directory: ca
         run: |
           start=$(date +%s)
-          set -o pipefail
-          xcodebuild test -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 40
-          echo "IOSTEST seconds=$(( $(date +%s) - start ))"
+          set +e
+          xcodebuild test -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO > ../test.log 2>&1
+          rc=$?
+          grep -E "failed on|Executed|TEST (SUCCEEDED|FAILED)|Test run with" ../test.log | tail -n 30
+          echo "IOSTEST rc=$rc seconds=$(( $(date +%s) - start ))"
+          exit $rc

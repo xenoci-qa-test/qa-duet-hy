@@ -14,10 +14,21 @@ jobs:
       - run: echo "picked_at=$(date -u +%FT%TZ) runner=$RUNNER_NAME"
       - run: |
           for t in node npm pod ruby; do printf "%s: " $t; command -v $t || echo missing; done
+          if [ -d qa-expo ]; then echo "KEPT qa-expo=yes"; du -sh qa-expo qa-expo/node_modules qa-expo/ios/Pods 2>/dev/null; else echo "KEPT qa-expo=no"; fi
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npx --yes create-expo-app@latest qa-expo --template blank --no-install && cd qa-expo && npm install
+      - run: |
+          s=$SECONDS
+          if [ ! -d qa-expo ]; then npx --yes create-expo-app@latest qa-expo --template blank --no-install; fi
+          cd qa-expo && npm install
+          echo "STEP install=$((SECONDS-s))s"
       - working-directory: qa-expo
-        run: npx expo prebuild -p ios --no-install && cd ios && pod install
+        run: |
+          s=$SECONDS
+          npx expo prebuild -p ios --no-install && cd ios && pod install
+          echo "STEP prebuild_pods=$((SECONDS-s))s"
       - working-directory: qa-expo/ios
-        run: time xcodebuild -workspace qaexpo.xcworkspace -scheme qaexpo -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20
+        run: |
+          s=$SECONDS
+          xcodebuild -workspace qaexpo.xcworkspace -scheme qaexpo -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20
+          echo "STEP xcodebuild=$((SECONDS-s))s"

@@ -1,0 +1,28 @@
+name: sim-install
+on: workflow_dispatch
+jobs:
+  install:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nalexn/clean-architecture-swiftui
+          path: ca
+      - name: boot and build
+        working-directory: ca
+        run: |
+          id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          xcodebuild build -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$id" CODE_SIGNING_ALLOWED=NO -quiet
+      - name: install and launch
+        run: |
+          app=$(ls -d ~/Library/Developer/Xcode/DerivedData/CountriesSwiftUI-*/Build/Products/Debug-iphonesimulator/CountriesSwiftUI.app | head -n 1)
+          bid=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          du -sh "$app"
+          for n in 1 2; do
+            s=$(date +%s); xcrun simctl install "$SIM" "$app"; echo "SIMAPP install$n seconds=$(( $(date +%s) - s ))"
+            s=$(date +%s); xcrun simctl launch "$SIM" "$bid"; echo "SIMAPP launch$n seconds=$(( $(date +%s) - s ))"
+            sleep 3; xcrun simctl terminate "$SIM" "$bid" || true
+          done

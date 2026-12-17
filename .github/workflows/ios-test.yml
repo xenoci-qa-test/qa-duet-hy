@@ -15,13 +15,26 @@ jobs:
           id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$id"
+      - name: derived data before
+        run: |
+          du -sh ~/Library/Developer/Xcode/DerivedData/CountriesSwiftUI-* 2>/dev/null || echo "IOSTEST no_derived_data"
+      - name: build
+        working-directory: ca
+        run: |
+          s=$(date +%s)
+          set +e
+          xcodebuild build-for-testing -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO > ../build.log 2>&1
+          rc=$?
+          echo "IOSTEST build rc=$rc seconds=$(( $(date +%s) - s )) swift_compiles=$(grep -cE '^(SwiftCompile|CompileSwift) ' ../build.log)"
+          tail -n 5 ../build.log
+          exit $rc
       - name: test
         working-directory: ca
         run: |
-          start=$(date +%s)
+          s=$(date +%s)
           set +e
-          xcodebuild test -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO > ../test.log 2>&1
+          xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO > ../test.log 2>&1
           rc=$?
-          grep -E "failed on|Executed|TEST (SUCCEEDED|FAILED)|Test run with" ../test.log | tail -n 30
-          echo "IOSTEST rc=$rc seconds=$(( $(date +%s) - start ))"
+          grep -E "Test run with|TEST (SUCCEEDED|FAILED)|failed on" ../test.log | tail -n 20
+          echo "IOSTEST test rc=$rc seconds=$(( $(date +%s) - s ))"
           exit $rc

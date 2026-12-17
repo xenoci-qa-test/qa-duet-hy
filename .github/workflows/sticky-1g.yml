@@ -1,0 +1,22 @@
+name: sticky-1g
+on:
+  workflow_dispatch:
+jobs:
+  oneg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - run: |
+          echo "ONEG df $(df -h . | tail -1)"
+          if [ -f qa-1g/blob.bin ]; then
+            echo "ONEG found size=$(stat -f %z qa-1g/blob.bin) sha=$(shasum qa-1g/blob.bin | cut -c1-12)"
+            s=$SECONDS; rm -rf qa-1g; echo "ONEG deleted secs=$((SECONDS-s))"
+          else
+            mkdir -p qa-1g
+            s=$SECONDS; dd if=/dev/urandom of=qa-1g/blob.bin bs=1m count=1024 2>/dev/null
+            echo "ONEG created size=$(stat -f %z qa-1g/blob.bin) secs=$((SECONDS-s)) sha=$(shasum qa-1g/blob.bin | cut -c1-12)"
+          fi
+          echo "ONEG df_after $(df -h . | tail -1)"

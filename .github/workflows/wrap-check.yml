@@ -13,7 +13,7 @@ jobs:
           s=$SECONDS; xcodebuild -version >/dev/null 2>&1; echo "WRAP version_secs=$((SECONDS-s))"
           echo "WRAP xcrun_find: $(xcrun -f xcodebuild 2>&1)"
           for c in yarn pnpm corepack; do
-            out=$($c --version 2>&1); rc=$?
+            rc=0; out=$($c --version 2>&1) || rc=$?
             echo "WRAP $c rc=$rc out=$(echo "$out" | head -1 | cut -c1-80)"
           done
           echo "WRAP node_corepack: $(ls "$(dirname "$(command -v node)")" | grep -E 'corepack|yarn|pnpm' | tr '\n' ' ')"

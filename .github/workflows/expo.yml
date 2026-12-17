@@ -27,7 +27,10 @@ jobs:
       - working-directory: qa-expo
         run: |
           s=$SECONDS
-          npx expo prebuild -p ios --no-install && cd ios && pod install
+          if [ -d ios ]; then echo "STEP prebuild=skipped" | tee -a "$RUNNER_TEMP/sum.txt"; else npx expo prebuild -p ios --no-install; fi
+          (shasum ios/Podfile.lock ios/Pods/Manifest.lock 2>&1 | sed 's/^/LOCK before /') | tee -a "$RUNNER_TEMP/sum.txt"
+          cd ios && pod install | tee "$RUNNER_TEMP/pod.txt"
+          echo "PODS newly_installed=$(grep -c '^Installing ' "$RUNNER_TEMP/pod.txt") reused=$(grep -c '^Using ' "$RUNNER_TEMP/pod.txt")" | tee -a "$RUNNER_TEMP/sum.txt"
           echo "STEP prebuild_pods=$((SECONDS-s))s" | tee -a "$RUNNER_TEMP/sum.txt"
       - working-directory: qa-expo/ios
         run: |

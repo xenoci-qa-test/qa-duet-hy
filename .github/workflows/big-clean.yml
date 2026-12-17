@@ -1,0 +1,13 @@
+name: big-clean
+on: workflow_dispatch
+jobs:
+  clean:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: remove qa-big from sticky
+        run: |
+          D="$HOME/Library/Developer/Xcode/DerivedData/qa-big"
+          df -h "$HOME/Library/Developer/Xcode/DerivedData/" | tail -1
+          if [ -d "$D" ]; then du -sh "$D"; rm -rf "$D"; echo "BIGCLEAN removed=yes"; else echo "BIGCLEAN removed=no (not restored)"; fi
+          df -h "$HOME/Library/Developer/Xcode/DerivedData/" | tail -1

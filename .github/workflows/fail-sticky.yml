@@ -1,0 +1,16 @@
+name: fail-sticky
+on: workflow_dispatch
+jobs:
+  f:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          d="$HOME/Library/Developer/Xcode/DerivedData"
+          mkdir -p "$d"
+          echo "STICKY before=$(cat "$d/qa-marker.txt" 2>/dev/null || echo none)"
+          echo "run=${{ github.run_id }} attempt=${{ github.run_attempt }} at=$(date -u +%H:%M:%S)" > "$d/qa-marker.txt"
+          sync
+          echo "STICKY wrote=$(cat "$d/qa-marker.txt")"
+          echo "FAIL on purpose"
+          exit 1

@@ -1,0 +1,16 @@
+name: cancel-sticky
+on: workflow_dispatch
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          d="$HOME/Library/Developer/Xcode/DerivedData"
+          mkdir -p "$d"
+          echo "STICKY before=$(cat "$d/qa-marker.txt" 2>/dev/null || echo none)"
+          echo "run=${{ github.run_id }} cancel-test at=$(date -u +%H:%M:%S)" > "$d/qa-marker.txt"
+          sync
+          echo "STICKY wrote=$(cat "$d/qa-marker.txt")"
+          echo "waiting to be cancelled"
+          sleep 300

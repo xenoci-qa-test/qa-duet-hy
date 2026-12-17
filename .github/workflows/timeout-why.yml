@@ -1,0 +1,12 @@
+name: timeout-why
+on:
+  workflow_dispatch:
+jobs:
+  too-slow:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          echo "TO start=$(date -u +%FT%TZ)"
+          sleep 120
+          echo "TO should not reach here"

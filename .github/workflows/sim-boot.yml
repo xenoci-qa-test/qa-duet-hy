@@ -1,0 +1,15 @@
+name: sim-boot
+on: workflow_dispatch
+jobs:
+  boot:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcrun simctl list devices | grep -c Booted || true
+          xcrun simctl list devices available | grep "$id"
+          s=$(date +%s); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null; echo "SIMBOOT first seconds=$(( $(date +%s) - s ))"
+          s=$(date +%s); xcrun simctl shutdown "$id"; echo "SIMBOOT shutdown seconds=$(( $(date +%s) - s ))"
+          s=$(date +%s); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null; echo "SIMBOOT second seconds=$(( $(date +%s) - s ))"
+          xcrun simctl shutdown all

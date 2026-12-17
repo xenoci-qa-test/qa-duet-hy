@@ -1,0 +1,18 @@
+name: sticky-10g
+on: workflow_dispatch
+jobs:
+  fill:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: write 10 x 1GB into DerivedData
+        run: |
+          D="$HOME/Library/Developer/Xcode/DerivedData/qa-big"
+          mkdir -p "$D"
+          s=$(date +%s)
+          for i in $(seq 1 10); do
+            dd if=/dev/urandom of="$D/f$i.bin" bs=1m count=1024 2>/dev/null
+          done
+          echo "TEN wrote 10 GB t=$(( $(date +%s) - s ))s"
+          du -sh "$D"
+          df -h "$HOME/Library/Developer/Xcode/DerivedData/" | tail -1

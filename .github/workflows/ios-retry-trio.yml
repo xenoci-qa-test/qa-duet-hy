@@ -1,0 +1,36 @@
+name: ios-retry-trio
+on: workflow_dispatch
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nalexn/clean-architecture-swiftui
+          path: ca
+      - name: boot simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          s=$(date +%s); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          echo "TRIO n=${{ matrix.n }} boot seconds=$(( $(date +%s) - s )) load=$(sysctl -n vm.loadavg)"
+      - name: build
+        working-directory: ca
+        run: |
+          s=$(date +%s)
+          xcodebuild build-for-testing -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO -quiet
+          echo "TRIO n=${{ matrix.n }} build seconds=$(( $(date +%s) - s ))"
+      - name: test with retry
+        working-directory: ca
+        run: |
+          set -o pipefail
+          s=$(date +%s)
+          xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO -collect-test-diagnostics never -retry-tests-on-failure -test-iterations 3 2>&1 \
+            | perl -ne 'BEGIN{$|=1;$t0=time} printf("TRIO n=${{ matrix.n }} T+%03d %s", time-$t0, substr($_,0,200)) if /Test run with|failed after|iteration|retry|SUCCEEDED|FAILED/i' || rc=$?
+          echo "TRIO n=${{ matrix.n }} test seconds=$(( $(date +%s) - s )) rc=${rc:-0}"
+          exit ${rc:-0}

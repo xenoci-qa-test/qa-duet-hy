@@ -1,0 +1,19 @@
+name: fail-continue
+on:
+  workflow_dispatch:
+jobs:
+  soft-fail:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          M="$HOME/Library/Developer/Xcode/DerivedData/qa-fc/marker"
+          echo "FC before=$(cat "$M" 2>/dev/null || echo none)"
+          mkdir -p "$(dirname "$M")"
+          echo "run=${{ github.run_id }}" > "$M"
+          echo "FC wrote=run=${{ github.run_id }}"
+      - continue-on-error: true
+        run: |
+          echo "FC failing on purpose"
+          exit 3
+      - run: echo "FC after-fail step ran, job should end success"

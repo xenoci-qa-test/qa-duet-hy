@@ -1,0 +1,24 @@
+name: big-where
+on: workflow_dispatch
+jobs:
+  b:
+    strategy:
+      fail-fast: false
+      matrix:
+        where: [workspace, temp]
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+          if [ "${{ matrix.where }}" = workspace ]; then d="$GITHUB_WORKSPACE/big"; else d="$RUNNER_TEMP/big"; fi
+          rm -rf "$d"
+          boot=$(sysctl -n kern.boottime | sed 's/.* sec = \([0-9]*\).*/\1/')
+          echo "BIG where=${{ matrix.where }} up_seconds=$(( $(date +%s) - boot )) load=$(sysctl -n vm.loadavg)"
+          s=$(now)
+          git clone --depth 1 --quiet https://github.com/wikimedia/wikipedia-ios "$d"
+          e=$(now)
+          echo "BIG where=${{ matrix.where }} clone_seconds=$(echo "$e - $s" | bc) size=$(du -sh "$d" | cut -f1) files=$(find "$d" -type f | wc -l | tr -d ' ')"
+          s=$(now); find "$d" -type f -name '*.swift' -exec cat {} + > /dev/null; e=$(now)
+          echo "BIG where=${{ matrix.where }} read_swift_seconds=$(echo "$e - $s" | bc) load_end=$(sysctl -n vm.loadavg)"
+          rm -rf "$d"

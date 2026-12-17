@@ -1,0 +1,14 @@
+name: conc-cancel
+on: workflow_dispatch
+concurrency:
+  group: conc-cancel
+  cancel-in-progress: true
+jobs:
+  work:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "CC start run=${{ github.run_id }} $(date -u +%T)"
+          for i in $(seq 1 12); do echo "CC tick $i $(date -u +%T)"; sleep 10; done
+          echo "CC done run=${{ github.run_id }}"

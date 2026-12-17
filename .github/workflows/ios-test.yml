@@ -20,5 +20,7 @@ jobs:
       - name: test
         working-directory: ca
         run: |
-          xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO -collect-test-diagnostics never 2>&1 \
-            | perl -ne 'BEGIN{$|=1;$t0=time} printf("T+%03d %s", time-$t0, substr($_,0,200)) if $. <= 12 || /elapsed|Test run with|SUCCEEDED|FAILED/i'
+          set -o pipefail
+          rm -rf ../out.xcresult
+          xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO -collect-test-diagnostics never -resultBundlePath ../out.xcresult 2>&1 \
+            | perl -ne 'BEGIN{$|=1;$t0=time} printf("T+%03d %s", time-$t0, substr($_,0,200)) if $. <= 12 || /elapsed|Test run with|failed after|SUCCEEDED|FAILED/i'

@@ -1,19 +1,22 @@
 name: sticky-big
-on: workflow_dispatch
+on:
+  workflow_dispatch:
 jobs:
-  fill:
+  big:
     runs-on: xenobox-macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - name: write 27 x 1GB into DerivedData
-        run: |
-          D="$HOME/Library/Developer/Xcode/DerivedData/qa-big"
-          mkdir -p "$D"
-          df -h "$HOME/Library/Developer/Xcode/DerivedData/" | tail -1
-          s=$(date +%s)
-          for i in $(seq 1 27); do
-            dd if=/dev/urandom of="$D/f$i.bin" bs=1m count=1024 2>/dev/null
-            echo "BIG wrote $i GB t=$(( $(date +%s) - s ))s"
-          done
-          du -sh "$D"
-          df -h "$HOME/Library/Developer/Xcode/DerivedData/" | tail -1
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - run: |
+          echo "BIG df $(df -h . | tail -1)"
+          if [ -f qa-big/blob.bin ]; then
+            echo "BIG found size=$(stat -f %z qa-big/blob.bin) sha=$(shasum qa-big/blob.bin | cut -c1-12)"
+            s=$SECONDS; rm -rf qa-big; echo "BIG deleted secs=$((SECONDS-s))"
+          else
+            mkdir -p qa-big
+            s=$SECONDS; dd if=/dev/urandom of=qa-big/blob.bin bs=1m count=3072 2>/dev/null
+            echo "BIG created size=$(stat -f %z qa-big/blob.bin) secs=$((SECONDS-s)) sha=$(shasum qa-big/blob.bin | cut -c1-12)"
+          fi
+          echo "BIG df_after $(df -h . | tail -1)"

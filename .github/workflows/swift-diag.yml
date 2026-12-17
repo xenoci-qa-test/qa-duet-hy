@@ -4,18 +4,18 @@ on:
 jobs:
   diag:
     runs-on: xenobox-macos-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     defaults: { run: { working-directory: macos-swift } }
     steps:
       - uses: actions/checkout@v4
       - run: |
-          echo "DIAG mac=$(sysctl -n hw.memsize) cpus=$(sysctl -n hw.ncpu)"
+          echo "DIAG cpus=$(sysctl -n hw.ncpu) mem=$(sysctl -n hw.memsize)"
           ls -d .build 2>/dev/null && echo "DIAG build_dir=yes" || echo "DIAG build_dir=no"
           pgrep -fl swift | sed 's/^/DIAG proc /' || echo "DIAG proc none"
-          ls -la ~/Library/Caches/org.swift.swiftpm 2>/dev/null | head -5 | sed 's/^/DIAG cache /'
       - run: |
           s=$SECONDS
-          rc=0; perl -e 'alarm 240; exec @ARGV' swift build -v > "$RUNNER_TEMP/build.txt" 2>&1 || rc=$?
-          echo "DIAG build rc=$rc secs=$((SECONDS-s))"
-          tail -15 "$RUNNER_TEMP/build.txt" | sed 's/^/DIAG buildlog /'
+          rc=0; perl -e 'alarm 240; exec @ARGV' swift test -v > "$RUNNER_TEMP/test.txt" 2>&1 || rc=$?
+          echo "DIAG test rc=$rc secs=$((SECONDS-s))"
+          grep -n -E 'xenoci|Executed|passed|failed' "$RUNNER_TEMP/test.txt" | tail -8 | sed 's/^/DIAG testkey /'
+          tail -12 "$RUNNER_TEMP/test.txt" | sed 's/^/DIAG testlog /'
           pgrep -fl swift | sed 's/^/DIAG proc_after /' || true

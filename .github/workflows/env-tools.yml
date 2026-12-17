@@ -1,0 +1,21 @@
+name: env-tools
+on:
+  workflow_dispatch:
+jobs:
+  tools:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "ENV names: $(env | cut -d= -f1 | grep -E '^(XENO|RUNNER_|ImageOS|ImageVersion|AGENT_|DEVELOPER_DIR|HOMEBREW|ANDROID|JAVA_HOME)' | sort | tr '\n' ' ')"
+          echo "ENV ImageOS=${ImageOS:-unset} ImageVersion=${ImageVersion:-unset} RUNNER_TOOL_CACHE=${RUNNER_TOOL_CACHE:-unset}"
+          for c in sw_vers xcodebuild git node npm yarn pnpm python3 pip3 ruby gem bundle pod fastlane java gradle kotlin flutter go rustc cargo cmake swiftlint xcbeautify jq gh aws az gcloud brew; do
+            if command -v $c >/dev/null 2>&1; then
+              v=$( { case $c in sw_vers) sw_vers -productVersion;; xcodebuild) xcodebuild -version | head -1;; java) java -version 2>&1 | head -1;; go) go version;; gh) gh --version | head -1;; brew) brew --version | head -1;; *) $c --version 2>&1 | head -1;; esac; } 2>&1 | tr -d '\n' | cut -c1-70 )
+              echo "TOOL $c=$(command -v $c) :: $v"
+            else
+              echo "TOOL $c=missing"
+            fi
+          done
+          echo "TOOL xcodes: $(ls -d /Applications/Xcode*.app 2>/dev/null | xargs -n1 basename | tr '\n' ' ')"
+          echo "TOOL sims: $(xcrun simctl list runtimes 2>/dev/null | grep -c iOS) iOS runtimes"

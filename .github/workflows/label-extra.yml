@@ -1,0 +1,24 @@
+name: label-extra
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  want-xcode-label:
+    runs-on: [xenobox-macos-latest, xcode-26.5]
+    timeout-minutes: 5
+    steps:
+      - run: echo "PICKED extra-label job runner=$RUNNER_NAME"
+  watchdog:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          sleep 150
+          curl -s -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
+            | python3 -c 'import sys,json; [print("JOBSTATE", j["name"], j["status"], j.get("runner_name")) for j in json.load(sys.stdin)["jobs"]]'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel")
+          echo "CANCEL http=$code"

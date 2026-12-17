@@ -1,0 +1,15 @@
+name: sim-clean
+on:
+  workflow_dispatch:
+jobs:
+  clean:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: remove simulator cache from sticky
+        run: |
+          D="$HOME/Library/Developer/Xcode/DerivedData/qa-simcache"
+          df -h "$HOME/Library/Developer/Xcode/DerivedData" | tail -1
+          if [ -d "$D" ]; then du -sh "$D"; rm -rf "$D"; echo "CLEAN removed=yes"; else echo "CLEAN removed=no"; fi
+          du -sh "$HOME/Library/Developer/Xcode/DerivedData" || true
+          df -h "$HOME/Library/Developer/Xcode/DerivedData" | tail -1

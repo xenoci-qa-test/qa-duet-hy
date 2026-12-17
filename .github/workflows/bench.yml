@@ -10,11 +10,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          echo "BENCH n=${{ matrix.n }} cpu=$(sysctl -n machdep.cpu.brand_string) ncpu=$(sysctl -n hw.ncpu) mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))GB load=$(sysctl -n vm.loadavg)"
-          s=$(date +%s); head -c 3000000000 /dev/zero | shasum -a 256 > /dev/null; echo "BENCH n=${{ matrix.n }} cpu_seconds=$(( $(date +%s) - s ))"
-          s=$(date +%s); dd if=/dev/zero of=big.bin bs=1m count=2048 2>/dev/null; sync; echo "BENCH n=${{ matrix.n }} disk_write_seconds=$(( $(date +%s) - s ))"
-          s=$(date +%s); xcrun swiftc -O -o /dev/null - <<'EOF'
-          let a = (0..<200000).map { $0 * 3 }.reduce(0, +); print(a)
-          EOF
-          echo "BENCH n=${{ matrix.n }} swiftc_seconds=$(( $(date +%s) - s )) load_end=$(sysctl -n vm.loadavg)"
-          rm -f big.bin
+          n=${{ matrix.n }}
+          now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+          boot=$(sysctl -n kern.boottime | sed 's/.* sec = \([0-9]*\).*/\1/')
+          echo "BENCH n=$n cpu=$(sysctl -n machdep.cpu.brand_string) ncpu=$(sysctl -n hw.ncpu) up_seconds=$(( $(date +%s) - boot )) load=$(sysctl -n vm.loadavg)"
+          t() {
+            mkdir -p "$1"; s=$(now)
+            dd if=/dev/zero of="$1/big.bin" bs=1m count=1024 2>/dev/null; sync
+            e=$(now); rm -f "$1/big.bin"
+            echo "BENCH n=$n where=$2 write_1g_seconds=$(echo "$e - $s" | bc) free=$(df -h "$1" | awk 'NR==2{print $4}')"
+          }
+          t "$GITHUB_WORKSPACE/bench-t" workspace
+          t "${RUNNER_TEMP:-/tmp}/bench-t" temp
+          t "$HOME/Library/Developer/Xcode/DerivedData/bench-t" deriveddata
+          rmdir "$HOME/Library/Developer/Xcode/DerivedData/bench-t" || true
+          echo "BENCH n=$n load_end=$(sysctl -n vm.loadavg)"

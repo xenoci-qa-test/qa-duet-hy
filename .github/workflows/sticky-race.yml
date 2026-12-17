@@ -1,0 +1,28 @@
+name: sticky-race
+on:
+  workflow_dispatch:
+jobs:
+  a:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - run: |
+          mkdir -p qa-race
+          dd if=/dev/urandom of=qa-race/blob.bin bs=1m count=1024 2>/dev/null
+          echo "RACE a wrote sha=$(shasum qa-race/blob.bin | cut -c1-12) at=$(date -u +%H:%M:%S)"
+  b:
+    needs: a
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - run: |
+          echo "RACE b start=$(date -u +%H:%M:%S)"
+          if [ -f qa-race/blob.bin ]; then echo "RACE b sees_a=yes sha=$(shasum qa-race/blob.bin | cut -c1-12)"; else echo "RACE b sees_a=no"; fi
+          rm -rf qa-race
+          echo "RACE b removed qa-race"

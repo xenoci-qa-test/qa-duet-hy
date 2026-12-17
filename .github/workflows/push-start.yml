@@ -1,0 +1,17 @@
+name: push-start
+on:
+  push:
+    paths:
+      - .github/workflows/push-start.yml
+  workflow_dispatch:
+jobs:
+  p:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          now=$(date -u +%s)
+          ts="${{ github.event.head_commit.timestamp }}"
+          if [ -n "$ts" ]; then c=$(date -j -f "%Y-%m-%dT%H:%M:%S" "${ts%%[+Z-]*}" +%s 2>/dev/null || echo 0); fi
+          echo "PUSH event=${{ github.event_name }} sha=${GITHUB_SHA::7} commit_ts=$ts now=$(date -u +%H:%M:%S)"
+          echo "PUSH commit_to_first_step_seconds=$(( now - ${c:-$now} )) (commit time is the author's clock; timezone in commit_ts)"

@@ -16,11 +16,14 @@ jobs:
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
           xcodebuild build -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$id" CODE_SIGNING_ALLOWED=NO -quiet
+      - name: warm up with Settings
+        run: |
+          s=$(date +%s); xcrun simctl launch "$SIM" com.apple.Preferences; echo "SIMAPP warm_settings seconds=$(( $(date +%s) - s ))"
+          sleep 2; xcrun simctl terminate "$SIM" com.apple.Preferences || true
       - name: install and launch
         run: |
           app=$(ls -d ~/Library/Developer/Xcode/DerivedData/CountriesSwiftUI-*/Build/Products/Debug-iphonesimulator/CountriesSwiftUI.app | head -n 1)
           bid=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-          du -sh "$app"
           for n in 1 2; do
             s=$(date +%s); xcrun simctl install "$SIM" "$app"; echo "SIMAPP install$n seconds=$(( $(date +%s) - s ))"
             s=$(date +%s); xcrun simctl launch "$SIM" "$bid"; echo "SIMAPP launch$n seconds=$(( $(date +%s) - s ))"

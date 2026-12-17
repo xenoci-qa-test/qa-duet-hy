@@ -1,0 +1,20 @@
+name: bench
+on: workflow_dispatch
+jobs:
+  b:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "BENCH n=${{ matrix.n }} cpu=$(sysctl -n machdep.cpu.brand_string) ncpu=$(sysctl -n hw.ncpu) mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))GB load=$(sysctl -n vm.loadavg)"
+          s=$(date +%s); head -c 3000000000 /dev/zero | shasum -a 256 > /dev/null; echo "BENCH n=${{ matrix.n }} cpu_seconds=$(( $(date +%s) - s ))"
+          s=$(date +%s); dd if=/dev/zero of=big.bin bs=1m count=2048 2>/dev/null; sync; echo "BENCH n=${{ matrix.n }} disk_write_seconds=$(( $(date +%s) - s ))"
+          s=$(date +%s); xcrun swiftc -O -o /dev/null - <<'EOF'
+          let a = (0..<200000).map { $0 * 3 }.reduce(0, +); print(a)
+          EOF
+          echo "BENCH n=${{ matrix.n }} swiftc_seconds=$(( $(date +%s) - s )) load_end=$(sysctl -n vm.loadavg)"
+          rm -f big.bin

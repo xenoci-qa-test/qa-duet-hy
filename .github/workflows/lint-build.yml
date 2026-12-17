@@ -1,0 +1,19 @@
+name: lint-build
+on: workflow_dispatch
+jobs:
+  lint:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "LB lint run=${{ github.run_id }}"; sleep 5
+  build:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: marker in DerivedData
+        run: |
+          D="$HOME/Library/Developer/Xcode/DerivedData/qa-lb"
+          if [ -f "$D/marker" ]; then echo "LB before=$(cat "$D/marker")"; else echo "LB before=none"; fi
+          mkdir -p "$D"; echo "run=${{ github.run_id }}" > "$D/marker"
+          echo "LB wrote run=${{ github.run_id }}"
+          sleep 20

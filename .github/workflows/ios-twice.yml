@@ -1,0 +1,33 @@
+name: ios-twice
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nalexn/clean-architecture-swiftui
+          path: ca
+      - name: boot simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          s=$(date +%s); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          echo "TWICE boot seconds=$(( $(date +%s) - s ))"
+      - name: build
+        working-directory: ca
+        run: |
+          s=$(date +%s)
+          xcodebuild build-for-testing -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO -quiet
+          echo "TWICE build seconds=$(( $(date +%s) - s ))"
+      - name: test twice
+        working-directory: ca
+        run: |
+          set -o pipefail
+          for pass in 1 2; do
+            s=$(date +%s)
+            xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO -collect-test-diagnostics never 2>&1 \
+              | perl -ne "BEGIN{\$|=1;\$t0=time;\$f=0} if(!\$f && /started|passed|failed/){\$f=1; printf(\"TWICE pass=$pass first_result_at=T+%03d\n\", time-\$t0)} printf(\"TWICE pass=$pass T+%03d %s\", time-\$t0, substr(\$_,0,160)) if /Test run with|TEST EXECUTE/i" || true
+            echo "TWICE pass=$pass total seconds=$(( $(date +%s) - s ))"
+          done

@@ -8,12 +8,14 @@ jobs:
     steps:
       - run: |
           M="$HOME/Library/Developer/Xcode/DerivedData/qa-fc/marker"
-          echo "FC before=$(cat "$M" 2>/dev/null || echo none)"
+          echo "FC before=$(cat "$M" 2>/dev/null || echo none)" | tee "$RUNNER_TEMP/fc.txt"
           mkdir -p "$(dirname "$M")"
           echo "run=${{ github.run_id }}" > "$M"
-          echo "FC wrote=run=${{ github.run_id }}"
+          echo "FC wrote=run=${{ github.run_id }}" | tee -a "$RUNNER_TEMP/fc.txt"
       - continue-on-error: true
         run: |
           echo "FC failing on purpose"
           exit 3
-      - run: echo "FC after-fail step ran, job should end success"
+      - run: |
+          echo "FC after-fail step ran, job should end success"
+          sed 's/^/SUMMARY /' "$RUNNER_TEMP/fc.txt"

@@ -8,8 +8,10 @@ jobs:
     defaults: { run: { working-directory: macos-swift } }
     steps:
       - uses: actions/checkout@v4
+        with:
+          clean: false
       - run: |
-          echo "DIAG cpus=$(sysctl -n hw.ncpu) mem=$(sysctl -n hw.memsize)"
+          echo "DIAG clean=false cpus=$(sysctl -n hw.ncpu) mem=$(sysctl -n hw.memsize)"
           ls -d .build 2>/dev/null && echo "DIAG build_dir=yes" || echo "DIAG build_dir=no"
           pgrep -fl swift | sed 's/^/DIAG proc /' || echo "DIAG proc none"
       - run: |

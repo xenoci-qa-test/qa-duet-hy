@@ -1,0 +1,16 @@
+name: timeout-sticky
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          d="$HOME/Library/Developer/Xcode/DerivedData"
+          mkdir -p "$d"
+          echo "STICKY before=$(cat "$d/qa-marker.txt" 2>/dev/null || echo none)"
+          echo "run=${{ github.run_id }} timeout-test at=$(date -u +%H:%M:%S)" > "$d/qa-marker.txt"
+          sync
+          echo "STICKY wrote=$(cat "$d/qa-marker.txt")"
+          echo "waiting for timeout-minutes 1"
+          sleep 120

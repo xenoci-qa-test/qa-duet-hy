@@ -9,32 +9,21 @@ jobs:
         with:
           repository: nalexn/clean-architecture-swiftui
           path: ca
-      - name: pick simulator
+      - name: boot simulator
         run: |
-          xcodebuild -version
           id=$(xcrun simctl list devices available -j | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
           echo "SIM=$id" >> "$GITHUB_ENV"
-          xcrun simctl list devices available | grep "$id"
-      - name: derived data before
-        run: |
-          du -sh ~/Library/Developer/Xcode/DerivedData/CountriesSwiftUI-* 2>/dev/null || echo "IOSTEST no_derived_data"
+          s=$(date +%s); xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          echo "IOSTEST boot seconds=$(( $(date +%s) - s ))"
       - name: build
         working-directory: ca
         run: |
           s=$(date +%s)
-          set +e
-          xcodebuild build-for-testing -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO > ../build.log 2>&1
-          rc=$?
-          echo "IOSTEST build rc=$rc seconds=$(( $(date +%s) - s )) swift_compiles=$(grep -cE '^(SwiftCompile|CompileSwift) ' ../build.log)"
-          tail -n 5 ../build.log
-          exit $rc
+          xcodebuild build-for-testing -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO -quiet
+          echo "IOSTEST build seconds=$(( $(date +%s) - s ))"
       - name: test
         working-directory: ca
         run: |
           s=$(date +%s)
-          set +e
-          xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO > ../test.log 2>&1
-          rc=$?
-          grep -E "Test run with|TEST (SUCCEEDED|FAILED)|failed on" ../test.log | tail -n 20
-          echo "IOSTEST test rc=$rc seconds=$(( $(date +%s) - s ))"
-          exit $rc
+          xcodebuild test-without-building -project CountriesSwiftUI.xcodeproj -scheme CountriesSwiftUI -destination "id=$SIM" -parallel-testing-enabled NO 2>&1
+          echo "IOSTEST test seconds=$(( $(date +%s) - s ))"

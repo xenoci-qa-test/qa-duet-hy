@@ -1,0 +1,19 @@
+name: build-then-lint
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: marker in DerivedData
+        run: |
+          D="$HOME/Library/Developer/Xcode/DerivedData/qa-btl"
+          if [ -f "$D/marker" ]; then echo "BTL before=$(cat "$D/marker")"; else echo "BTL before=none"; fi
+          mkdir -p "$D"; echo "run=${{ github.run_id }}" > "$D/marker"
+          echo "BTL wrote run=${{ github.run_id }}"
+  lint:
+    needs: build
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "BTL lint run=${{ github.run_id }}"

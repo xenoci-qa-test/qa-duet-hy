@@ -13,7 +13,13 @@ jobs:
           cd qapkg
           if [ ! -f Package.swift ]; then swift package init --type library --name QaPkg >/dev/null; fi
           t0=$(date +%s)
-          rc=0
-          out=$(set -o pipefail; swift test 2>&1 | tail -1) || rc=$?
+          rc1=0
+          b1=$(set -o pipefail; swift build --build-tests 2>&1 | grep -c Compiling) || rc1=$?
           t1=$(date +%s)
-          echo "SPKGSUM build_dir_before=$had test=$rc:$((t1-t0))s:[$out] model=$(sysctl -n machdep.cpu.brand_string | cut -c1-20)"
+          rc2=0
+          b2=$(set -o pipefail; swift build --build-tests 2>&1 | grep -c Compiling) || rc2=$?
+          t2=$(date +%s)
+          rc3=0
+          out=$(set -o pipefail; swift test --skip-build 2>&1 | tail -1) || rc3=$?
+          t3=$(date +%s)
+          echo "SPKGSUM2 build_dir_before=$had build1=$rc1:$((t1-t0))s:compiling=$b1 build2=$rc2:$((t2-t1))s:compiling=$b2 test=$rc3:$((t3-t2))s:[$out]"

@@ -1,0 +1,16 @@
+name: big-disk
+on:
+  workflow_dispatch:
+jobs:
+  fill:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          m=none; [ -f .disk-line-marker ] && m=$(cat .disk-line-marker)
+          s=$(date +%s)
+          mkdir -p bigfill
+          dd if=/dev/urandom of=bigfill/a.bin bs=1m count=3000 2>/dev/null
+          e=$(date +%s)
+          date -u +%H:%M:%S > .disk-line-marker
+          echo "BIGSUM marker_before=$m fill=$((e-s))s size=$(du -sh bigfill | cut -f1) marker_now=$(cat .disk-line-marker)"

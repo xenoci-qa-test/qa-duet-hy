@@ -1,0 +1,15 @@
+name: sticky-coe
+on:
+  workflow_dispatch:
+jobs:
+  s:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "COESUM start=$(date -u +%H:%M:%S) marker_before=$(cat COE_MARKER 2>/dev/null || echo none) model=$(sysctl -n machdep.cpu.brand_string | cut -c1-20) mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))G"
+          date -u +%H:%M:%S > COE_MARKER
+      - continue-on-error: true
+        run: |
+          echo "COESUM step2 failing on purpose"
+          exit 3

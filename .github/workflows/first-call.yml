@@ -8,8 +8,12 @@ jobs:
     steps:
       - run: |
           s() { date +%s; }
-          t0=$(s); swift --version >/dev/null 2>&1; t1=$(s)
-          swift --version >/dev/null 2>&1; t2=$(s)
-          xcodebuild -version >/dev/null 2>&1; t3=$(s)
-          xcodebuild -version >/dev/null 2>&1; t4=$(s)
-          echo "FCSUM swift1=$((t1-t0))s swift2=$((t2-t1))s xcb1=$((t3-t2))s xcb2=$((t4-t3))s"
+          c1=no; [ -d ~/Library/Caches/org.swift.swiftpm ] && c1=yes
+          c2=no; [ -d ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex ] && c2=yes
+          mkdir -p qapkg
+          cd qapkg
+          if [ ! -f Package.swift ]; then swift package init --type library --name QaPkg >/dev/null; fi
+          t0=$(s); swift package dump-package >/dev/null 2>&1; t1=$(s)
+          swift package dump-package >/dev/null 2>&1; t2=$(s)
+          swift build --build-tests >/dev/null 2>&1; t3=$(s)
+          echo "FCSUM2 spm_cache_before=$c1 module_cache_before=$c2 manifest1=$((t1-t0))s manifest2=$((t2-t1))s build_after=$((t3-t2))s"

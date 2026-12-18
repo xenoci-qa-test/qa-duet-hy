@@ -7,11 +7,12 @@ concurrency:
 jobs:
   slow:
     runs-on: xenobox-macos-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - run: |
           m=none; [ -f .conc-marker ] && m=$(cat .conc-marker)
           echo "CCSUM start=$(date -u +%H:%M:%S) marker_before=$m run=$GITHUB_RUN_ID"
-          sleep 60
+          echo "partial-$GITHUB_RUN_ID" > .conc-marker
+          sleep 180
           echo "$GITHUB_RUN_ID" > .conc-marker
           echo "CCSUM done=$(date -u +%H:%M:%S)"

@@ -1,0 +1,14 @@
+name: disk-clean
+on:
+  workflow_dispatch:
+jobs:
+  clean:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          before=$(du -sh . 2>/dev/null | cut -f1)
+          rm -rf bigfill got out
+          after=$(du -sh . 2>/dev/null | cut -f1)
+          date -u +%H:%M:%S > .disk-line-marker
+          echo "CLEANSUM before=$before after=$after marker=$(cat .disk-line-marker)"

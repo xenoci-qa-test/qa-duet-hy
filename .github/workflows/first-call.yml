@@ -1,0 +1,15 @@
+name: first-call
+on:
+  workflow_dispatch:
+jobs:
+  f:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          s() { date +%s; }
+          t0=$(s); swift --version >/dev/null 2>&1; t1=$(s)
+          swift --version >/dev/null 2>&1; t2=$(s)
+          xcodebuild -version >/dev/null 2>&1; t3=$(s)
+          xcodebuild -version >/dev/null 2>&1; t4=$(s)
+          echo "FCSUM swift1=$((t1-t0))s swift2=$((t2-t1))s xcb1=$((t3-t2))s xcb2=$((t4-t3))s"

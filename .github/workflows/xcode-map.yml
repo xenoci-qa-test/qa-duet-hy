@@ -1,0 +1,17 @@
+name: xcode-map
+on:
+  workflow_dispatch:
+jobs:
+  x:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          apps=$(ls -d /Applications/Xcode*.app 2>/dev/null | sed 's#/Applications/##' | tr '\n' ',')
+          sum="XMAPSUM apps=[$apps]"
+          for v in [REDACTED-PAN]; do
+            rc=0
+            out=$(DEVELOPER_DIR=/Applications/Xcode_$v.app/Contents/Developer xcodebuild -version 2>&1 | head -1) || rc=$?
+            sum="$sum $v=$rc:[$out]"
+          done
+          echo "$sum"

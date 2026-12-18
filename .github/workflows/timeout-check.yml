@@ -1,0 +1,13 @@
+name: timeout-check
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          echo "TOSUM start=$(date -u +%H:%M:%S) marker_before=$(cat TIMEOUT_MARKER 2>/dev/null || echo none)"
+          date -u +%H:%M:%S > TIMEOUT_MARKER
+          sleep 120
+          echo "TOSUM done=$(date -u +%H:%M:%S)"

@@ -1,0 +1,16 @@
+name: setup-node
+on:
+  workflow_dispatch:
+jobs:
+  n:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+          echo "HAD=$(ls "$RUNNER_TOOL_CACHE/node" 2>/dev/null | tr '\n' ',')" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: |
+          echo "NODESUM before=[$HAD] setup_secs=$(( $(date +%s) - T0 )) node=$(node --version) path=$(command -v node | sed "s|$HOME|~|") after=[$(ls "$RUNNER_TOOL_CACHE/node" 2>/dev/null | tr '\n' ',')]"

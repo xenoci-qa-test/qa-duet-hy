@@ -1,0 +1,28 @@
+name: gh-commands
+on:
+  workflow_dispatch:
+jobs:
+  a:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    outputs:
+      val: ${{ steps.s.outputs.val }}
+    steps:
+      - id: s
+        run: |
+          echo "val=hello-$(date -u +%H%M%S)" >> "$GITHUB_OUTPUT"
+          echo "MYVAR=fromenv" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/xbin"
+          printf '#!/bin/sh\necho xtool-ok\n' > "$HOME/xbin/xtool"
+          chmod +x "$HOME/xbin/xtool"
+          echo "$HOME/xbin" >> "$GITHUB_PATH"
+          echo "### CMDSUM 요약 표시 확인" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=CMDSUM::notice-line"
+          echo "::warning title=CMDSUM::warning-line"
+      - run: echo "CMDSUM env=$MYVAR tool=$(xtool) val=${{ steps.s.outputs.val }}"
+  b:
+    needs: a
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "CMDSUM b_val=${{ needs.a.outputs.val }}"

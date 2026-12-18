@@ -1,0 +1,22 @@
+name: par-disk
+on:
+  workflow_dispatch:
+jobs:
+  p:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        n: [alpha, beta, gamma]
+    steps:
+      - run: |
+          before=""
+          if [ -d par ]; then
+            for f in par/*.txt; do
+              if [ -f "$f" ]; then before="$before$(basename "$f" .txt):$(cat "$f"),"; fi
+            done
+          fi
+          mkdir -p par
+          echo "${{ github.run_id }}" > "par/${{ matrix.n }}.txt"
+          sleep 20
+          echo "PARSUM n=${{ matrix.n }} before=[$before] end=$(date -u +%H:%M:%S)"

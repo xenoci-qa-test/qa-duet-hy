@@ -1,0 +1,28 @@
+name: save-race
+on:
+  workflow_dispatch:
+jobs:
+  a:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 8
+    outputs:
+      mark: ${{ steps.w.outputs.mark }}
+    steps:
+      - id: w
+        run: |
+          m=none; [ -f .disk-line-marker ] && m=$(cat .disk-line-marker)
+          mkdir -p bigfill
+          dd if=/dev/urandom of=bigfill/b.bin bs=1m count=2000 2>/dev/null
+          now=$(date -u +%H:%M:%S)
+          echo "$now" > .disk-line-marker
+          echo "mark=$now" >> "$GITHUB_OUTPUT"
+          echo "RACESUM a marker_before=$m marker_now=$now end=$(date -u +%H:%M:%S)"
+  b:
+    needs: a
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=none; [ -f .disk-line-marker ] && m=$(cat .disk-line-marker)
+          big=no; [ -f bigfill/b.bin ] && big=yes
+          echo "RACESUM b start=$(date -u +%H:%M:%S) want=${{ needs.a.outputs.mark }} got=$m b_bin=$big"

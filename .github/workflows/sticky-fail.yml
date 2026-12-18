@@ -1,0 +1,15 @@
+name: sticky-fail
+on:
+  workflow_dispatch:
+jobs:
+  f:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir -p pn
+          had=no; [ -d pn/node_modules ] && had=yes
+          date -u +%H:%M:%S > pn/FAIL_MARKER
+          rm -rf pn/node_modules
+          echo "FAILSUM node_modules_before=$had marker=$(cat pn/FAIL_MARKER) node_modules_after=$([ -d pn/node_modules ] && echo yes || echo no)"
+          exit 1

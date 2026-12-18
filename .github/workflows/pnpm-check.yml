@@ -10,8 +10,9 @@ jobs:
           rc=0; corepack enable pnpm >/dev/null 2>&1 || rc=$?
           s=$SECONDS; p1=0; v1=$(COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm --version 2>&1) || p1=$?; t1=$((SECONDS-s))
           mkdir -p pn && cd pn
+          mk=none; [ -f FAIL_MARKER ] && mk=$(cat FAIL_MARKER)
           [ -f package.json ] || echo '{"name":"pn","version":"1.0.0","dependencies":{"is-number":"7.0.0"}}' > package.json
           had=no; [ -d node_modules ] && had=yes
           s=$SECONDS; ir=0; io=$(pnpm install 2>&1) || ir=$?; ti=$((SECONDS-s))
           st=$(pnpm store path 2>/dev/null | sed "s|$HOME|~|" | cut -c1-40)
-          echo "PNPMSUM enable=$rc pnpm=$p1:${t1}s:[$(echo "$v1" | tail -1 | cut -c1-20)] node_modules_before=$had install=$ir:${ti}s:[$(echo "$io" | tail -1 | cut -c1-50)] store=[$st]"
+          echo "PNPMSUM enable=$rc pnpm=$p1:${t1}s:[$(echo "$v1" | tail -1 | cut -c1-20)] fail_marker=$mk node_modules_before=$had install=$ir:${ti}s:[$(echo "$io" | tail -1 | cut -c1-50)] store=[$st]"

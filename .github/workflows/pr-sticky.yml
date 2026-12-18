@@ -1,0 +1,12 @@
+name: pr-sticky
+on:
+  workflow_dispatch:
+  pull_request:
+jobs:
+  p:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "PRSUM event=${{ github.event_name }} ref=${{ github.ref_name }} start=$(date -u +%H:%M:%S) marker_before=$(cat PR_MARKER 2>/dev/null || echo none)"
+          echo "${{ github.event_name }}@$(date -u +%H:%M:%S)" > PR_MARKER

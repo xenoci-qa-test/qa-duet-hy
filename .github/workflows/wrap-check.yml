@@ -7,13 +7,14 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          echo "WRAP type: $(type -a xcodebuild | tr '\n' ';')"
-          echo "WRAP stdout_only: $(xcodebuild -version 2>/dev/null | head -2 | tr '\n' ';')"
-          echo "WRAP stderr_only: $(xcodebuild -version 2>&1 >/dev/null | head -2 | tr '\n' ';')"
-          s=$SECONDS; xcodebuild -version >/dev/null 2>&1; echo "WRAP version_secs=$((SECONDS-s))"
-          echo "WRAP xcrun_find: $(xcrun -f xcodebuild 2>&1)"
+          t=$(type -a xcodebuild | head -1 | awk '{print $NF}')
+          so=$(xcodebuild -version 2>/dev/null | head -1 | cut -c1-40)
+          se=$(xcodebuild -version 2>&1 >/dev/null | head -1 | cut -c1-40)
+          s=$SECONDS; xcodebuild -version >/dev/null 2>&1; vs=$((SECONDS-s))
+          real=$(xcrun -f xcodebuild 2>&1)
+          r=""
           for c in yarn pnpm corepack; do
             rc=0; out=$($c --version 2>&1) || rc=$?
-            echo "WRAP $c rc=$rc out=$(echo "$out" | head -1 | cut -c1-80)"
+            r="$r $c=$rc:$(echo "$out" | head -1 | cut -c1-20)"
           done
-          echo "WRAP node_corepack: $(ls "$(dirname "$(command -v node)")" | grep -E 'corepack|yarn|pnpm' | tr '\n' ' ')"
+          echo "WRAPSUM path=$t | stdout1=[$so] | stderr1=[$se] | secs=$vs | real=$real |$r"

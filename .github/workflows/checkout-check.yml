@@ -9,12 +9,16 @@ jobs:
       - id: t
         run: |
           g=no; [ -d .git ] && g=yes
-          echo "COSUM git_before=$g"
+          k=no; [ -f keep/blob.txt ] && k=yes
+          echo "COSUM git_before=$g keep_before_checkout=$k"
           echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - run: |
           t1=$(date +%s)
+          k=no; [ -f keep/blob.txt ] && k=yes
+          mkdir -p keep
+          date -u +%H:%M:%S > keep/blob.txt
           n=$(git rev-list --count HEAD)
-          echo "COSUM checkout_s=$((t1 - ${{ steps.t.outputs.t0 }})) commits=$n head=$(git rev-parse --short HEAD)"
+          echo "COSUM checkout_s=$((t1 - ${{ steps.t.outputs.t0 }})) keep_after_checkout=$k commits=$n head=$(git rev-parse --short HEAD)"

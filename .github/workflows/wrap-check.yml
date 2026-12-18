@@ -7,10 +7,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          a1=$(xcodebuild -version 2>&1 | head -1 | cut -c1-30)
-          a2=$(xcodebuild -version 2>&1 | head -1 | cut -c1-30)
-          e1=$(swift --version 2>&1 >/dev/null | head -1 | cut -c1-30)
-          y=$(command -v yarn); p=$(command -v pnpm || echo none)
-          rc=0; ce=$(corepack enable pnpm 2>&1) || rc=$?
-          pr=0; pv=$(pnpm --version 2>&1) || pr=$?
-          echo "WRAPSUM2 first=[$a1] second=[$a2] swift_err=[$e1] yarn=$y pnpm_before=$p corepack_enable=$rc:[$(echo "$ce" | head -1 | cut -c1-40)] pnpm_after=$pr:[$(echo "$pv" | head -1 | cut -c1-30)] pnpm_path=$(command -v pnpm || echo none)"
+          xcodebuild -version >/tmp/o1 2>/tmp/e1 || true
+          o1=$(head -1 /tmp/o1 | cut -c1-30); e1=$(head -1 /tmp/e1 | cut -c1-40); ne=$(wc -l </tmp/e1 | tr -d ' ')
+          o2=$(xcodebuild -version 2>/dev/null | head -1 | cut -c1-30)
+          s=$SECONDS; pr=0; pv=$(pnpm --version 2>&1) || pr=$?; t1=$((SECONDS-s))
+          s=$SECONDS; pr2=0; pv2=$(pnpm --version 2>&1) || pr2=$?; t2=$((SECONDS-s))
+          echo "WRAPSUM3 out1=[$o1] err1=[$e1] err1_lines=$ne out2=[$o2] dlprompt=[${COREPACK_ENABLE_DOWNLOAD_PROMPT:-unset}] pnpm1=$pr:${t1}s:[$(echo "$pv" | tail -1 | cut -c1-20)] pnpm1_lines=$(echo "$pv" | wc -l | tr -d ' ') pnpm2=$pr2:${t2}s:[$(echo "$pv2" | tail -1 | cut -c1-20)]"

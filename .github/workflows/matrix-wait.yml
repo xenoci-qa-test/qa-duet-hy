@@ -1,0 +1,15 @@
+name: matrix-wait
+on:
+  workflow_dispatch:
+jobs:
+  m:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - run: |
+          echo "MSUM i=${{ matrix.i }} start=$(date -u +%H:%M:%S) cpu=$(sysctl -n machdep.cpu.brand_string | cut -c1-20) mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))G"
+          sleep 30

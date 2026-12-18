@@ -1,0 +1,16 @@
+name: cancel-check
+on:
+  workflow_dispatch:
+concurrency:
+  group: cancel-check
+  cancel-in-progress: true
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          echo "CANCELSUM start=$(date -u +%H:%M:%S) marker_before=$(cat CANCEL_MARKER 2>/dev/null || echo none)"
+          date -u +%H:%M:%S > CANCEL_MARKER
+          sleep 150
+          echo "CANCELSUM done=$(date -u +%H:%M:%S)"

@@ -1,0 +1,15 @@
+name: xcode-setup
+on:
+  workflow_dispatch:
+jobs:
+  x:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26.2'
+      - run: |
+          rc=0
+          ver=$(xcodebuild -version 2>/dev/null | grep '^Xcode' | head -1) || rc=$?
+          echo "XSETSUM asked=26.2 selected=$(xcode-select -p | cut -d/ -f3) xcodebuild=$rc:[$ver]"

@@ -1,0 +1,19 @@
+name: swiftpkg-sticky
+on:
+  workflow_dispatch:
+jobs:
+  s:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          had=no
+          if [ -d qapkg/.build ]; then had=yes; fi
+          mkdir -p qapkg
+          cd qapkg
+          if [ ! -f Package.swift ]; then swift package init --type library --name QaPkg >/dev/null; fi
+          t0=$(date +%s)
+          rc=0
+          out=$(set -o pipefail; swift test 2>&1 | tail -1) || rc=$?
+          t1=$(date +%s)
+          echo "SPKGSUM build_dir_before=$had test=$rc:$((t1-t0))s:[$out] model=$(sysctl -n machdep.cpu.brand_string | cut -c1-20)"

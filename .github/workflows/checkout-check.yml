@@ -1,0 +1,20 @@
+name: checkout-check
+on:
+  workflow_dispatch:
+jobs:
+  co:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - id: t
+        run: |
+          g=no; [ -d .git ] && g=yes
+          echo "COSUM git_before=$g"
+          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          t1=$(date +%s)
+          n=$(git rev-list --count HEAD)
+          echo "COSUM checkout_s=$((t1 - ${{ steps.t.outputs.t0 }})) commits=$n head=$(git rev-parse --short HEAD)"

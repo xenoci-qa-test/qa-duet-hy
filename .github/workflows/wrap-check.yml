@@ -7,14 +7,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          t=$(type -a xcodebuild | head -1 | awk '{print $NF}')
-          so=$(xcodebuild -version 2>/dev/null | head -1 | cut -c1-40)
-          se=$(xcodebuild -version 2>&1 >/dev/null | head -1 | cut -c1-40)
-          s=$SECONDS; xcodebuild -version >/dev/null 2>&1; vs=$((SECONDS-s))
-          real=$(xcrun -f xcodebuild 2>&1)
-          r=""
-          for c in yarn pnpm corepack; do
-            rc=0; out=$($c --version 2>&1) || rc=$?
-            r="$r $c=$rc:$(echo "$out" | head -1 | cut -c1-20)"
-          done
-          echo "WRAPSUM path=$t | stdout1=[$so] | stderr1=[$se] | secs=$vs | real=$real |$r"
+          a1=$(xcodebuild -version 2>&1 | head -1 | cut -c1-30)
+          a2=$(xcodebuild -version 2>&1 | head -1 | cut -c1-30)
+          e1=$(swift --version 2>&1 >/dev/null | head -1 | cut -c1-30)
+          y=$(command -v yarn); p=$(command -v pnpm || echo none)
+          rc=0; ce=$(corepack enable pnpm 2>&1) || rc=$?
+          pr=0; pv=$(pnpm --version 2>&1) || pr=$?
+          echo "WRAPSUM2 first=[$a1] second=[$a2] swift_err=[$e1] yarn=$y pnpm_before=$p corepack_enable=$rc:[$(echo "$ce" | head -1 | cut -c1-40)] pnpm_after=$pr:[$(echo "$pv" | head -1 | cut -c1-30)] pnpm_path=$(command -v pnpm || echo none)"

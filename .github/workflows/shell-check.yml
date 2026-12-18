@@ -1,0 +1,26 @@
+name: shell-check
+on:
+  workflow_dispatch:
+jobs:
+  shells:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - name: zsh
+        shell: zsh {0}
+        run: echo "SHSUM zsh=$ZSH_VERSION"
+      - name: sh
+        shell: sh
+        run: echo "SHSUM sh=ok"
+      - name: python
+        shell: python
+        continue-on-error: true
+        run: |
+          import sys
+          print("SHSUM python=" + sys.version.split()[0])
+      - name: pwsh
+        shell: pwsh
+        continue-on-error: true
+        run: Write-Output "SHSUM pwsh=$($PSVersionTable.PSVersion)"
+      - name: after
+        run: echo "SHSUM after_ran=$(date -u +%H:%M:%S)"

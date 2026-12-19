@@ -10,7 +10,7 @@ jobs:
         run: |
           b=no; [ -d pkg/.build ] && b=yes
           echo "SPMSUM build_dir_before=$b"
-          if [ -f pkg/Package.swift ]; then echo "SPMSUM files_kept=yes"; exit 0; fi
+          if [ -f pkg/made-v2 ]; then echo "SPMSUM files_kept=yes"; exit 0; fi
           mkdir -p pkg/Sources/Calc pkg/Tests/CalcTests
           cat > pkg/Package.swift <<'SWIFT'
           // swift-tools-version:5.9
@@ -30,10 +30,11 @@ jobs:
           import XCTest
           @testable import Calc
           final class CalcTests: XCTestCase {
-              func testAddWorks() { XCTAssertEqual(add(1,1), 2) }
-              func testAddWrongOnPurpose() { XCTAssertEqual(add(1,1), 3, "fails on purpose") }
+              func testAddWorks() { XCTAssertEqual(Calc.add(1,1), 2) }
+              func testAddWrongOnPurpose() { XCTAssertEqual(Calc.add(1,1), 3, "fails on purpose") }
           }
           SWIFT
+          touch pkg/made-v2
       - name: build
         working-directory: pkg
         run: |

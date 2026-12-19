@@ -1,0 +1,39 @@
+name: expo-app
+on:
+  workflow_dispatch:
+jobs:
+  e:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: create
+        run: |
+          t0=$(date +%s)
+          a=no; [ -d expoapp/node_modules ] && a=yes
+          if [ ! -f expoapp/package.json ]; then
+            npx --yes create-expo-app@latest expoapp --template blank --no-install > create.log 2>&1
+          fi
+          cd expoapp
+          npm install --no-audit --no-fund > ../npm-expo.log 2>&1
+          echo "EXPOSUM node_modules_before=$a npm_s=$(( $(date +%s) - t0 )) pkgs=$(ls node_modules | wc -l | tr -d ' ')"
+      - name: prebuild
+        working-directory: expoapp
+        run: |
+          t0=$(date +%s)
+          p=no; [ -d ios/Pods ] && p=yes
+          CI=1 npx expo prebuild --platform ios --no-install > ../prebuild.log 2>&1
+          cd ios
+          pod install > ../../pod.log 2>&1
+          echo "EXPOSUM pods_before=$p prebuild_pod_s=$(( $(date +%s) - t0 ))"
+          tail -n 3 ../../pod.log
+      - name: build
+        working-directory: expoapp/ios
+        run: |
+          t0=$(date +%s)
+          ws=$(ls -d *.xcworkspace | head -n 1)
+          sch=$(basename "$ws" .xcworkspace)
+          rc=0
+          xcodebuild build -workspace "$ws" -scheme "$sch" -configuration Debug -destination 'generic/platform=iOS Simulator' -quiet > ../../xb.log 2>&1 || rc=$?
+          tail -n 5 ../../xb.log
+          echo "EXPOSUM build_rc=$rc build_s=$(( $(date +%s) - t0 ))"
+          exit $rc

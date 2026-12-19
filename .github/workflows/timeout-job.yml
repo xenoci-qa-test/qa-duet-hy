@@ -1,0 +1,15 @@
+name: timeout-job
+on:
+  workflow_dispatch:
+jobs:
+  slow:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          m=no; [ -f to/marker.txt ] && m=$(cat to/marker.txt)
+          echo "TOSUM marker_before=$m start=$(date -u +%H:%M:%S)"
+          mkdir -p to
+          echo "${{ github.run_id }}" > to/marker.txt
+          sleep 120
+          echo "TOSUM should_not_print"

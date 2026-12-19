@@ -1,0 +1,51 @@
+name: spm-test
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: make package
+        run: |
+          b=no; [ -d pkg/.build ] && b=yes
+          echo "SPMSUM build_dir_before=$b"
+          if [ -f pkg/Package.swift ]; then echo "SPMSUM files_kept=yes"; exit 0; fi
+          mkdir -p pkg/Sources/Calc pkg/Tests/CalcTests
+          cat > pkg/Package.swift <<'SWIFT'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(
+              name: "Calc",
+              targets: [
+                  .target(name: "Calc"),
+                  .testTarget(name: "CalcTests", dependencies: ["Calc"])
+              ]
+          )
+          SWIFT
+          cat > pkg/Sources/Calc/Calc.swift <<'SWIFT'
+          public func add(_ a: Int, _ b: Int) -> Int { a + b }
+          SWIFT
+          cat > pkg/Tests/CalcTests/CalcTests.swift <<'SWIFT'
+          import XCTest
+          @testable import Calc
+          final class CalcTests: XCTestCase {
+              func testAddWorks() { XCTAssertEqual(add(1,1), 2) }
+              func testAddWrongOnPurpose() { XCTAssertEqual(add(1,1), 3, "fails on purpose") }
+          }
+          SWIFT
+      - name: build
+        working-directory: pkg
+        run: |
+          t0=$(date +%s)
+          swift build --build-tests
+          echo "SPMSUM build_s=$(( $(date +%s) - t0 ))"
+      - name: test
+        working-directory: pkg
+        continue-on-error: true
+        run: |
+          t0=$(date +%s)
+          rc=0
+          swift test || rc=$?
+          echo "SPMSUM test_rc=$rc test_s=$(( $(date +%s) - t0 ))"
+          exit $rc

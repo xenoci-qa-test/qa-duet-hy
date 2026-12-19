@@ -16,7 +16,9 @@ jobs:
               if [ -f "$f" ]; then before="$before$(basename "$f" .txt):$(cat "$f"),"; fi
             done
           fi
+          keys=$(env | cut -d= -f1 | grep -i -e xeno -e sticky -e repo_disk | sort | tr '\n' ' ' || true)
           mkdir -p par
           echo "${{ github.run_id }}" > "par/${{ matrix.n }}.txt"
           sleep 20
           echo "PARSUM n=${{ matrix.n }} before=[$before] end=$(date -u +%H:%M:%S)"
+          echo "PARKEYS n=${{ matrix.n }} keys=[$keys]"

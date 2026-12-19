@@ -1,0 +1,14 @@
+name: job-continue
+on:
+  workflow_dispatch:
+jobs:
+  j:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          echo "${{ github.run_id }}" > save-marker.txt
+          echo "JCSUM marker_before=$m now=${{ github.run_id }}"
+          exit 4

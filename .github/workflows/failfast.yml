@@ -1,0 +1,21 @@
+name: failfast
+on:
+  workflow_dispatch:
+jobs:
+  m:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: true
+      matrix:
+        k: [good-one, bad, good-two]
+    steps:
+      - run: |
+          echo "FFSUM k=${{ matrix.k }} start=$(date -u +%H:%M:%S)"
+          if [ "${{ matrix.k }}" = "bad" ]; then
+            sleep 10
+            echo "FFSUM k=bad failing on purpose"
+            exit 3
+          fi
+          sleep 90
+          echo "FFSUM k=${{ matrix.k }} end=$(date -u +%H:%M:%S)"

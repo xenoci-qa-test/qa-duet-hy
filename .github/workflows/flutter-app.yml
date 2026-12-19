@@ -8,9 +8,11 @@ jobs:
     steps:
       - id: t
         run: |
-          p=no; [ -d pkg ] && p=yes
           a=no; [ -d fapp ] && a=yes
-          echo "FLSUM pkg_dir=$p app_before=$a tool_cache=${RUNNER_TOOL_CACHE:-none}"
+          d=no; [ -d fapp/.dart_tool ] && d=yes
+          s=no; [ -d "${RUNNER_TOOL_CACHE:-/nonexistent}/flutter" ] && s=yes
+          p=no; [ -d "$HOME/.pub-cache" ] && p=yes
+          echo "FLSUM app_before=$a dart_tool_before=$d sdk_before=$s pub_cache_before=$p"
           echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
         with:
@@ -18,9 +20,18 @@ jobs:
           cache: false
       - run: |
           echo "FLSUM setup_s=$(( $(date +%s) - ${{ steps.t.outputs.t0 }} ))"
-          flutter --version | head -n 1
-          t1=$(date +%s)
           if [ ! -d fapp ]; then flutter create --platforms=ios,macos fapp; fi
           cd fapp
-          flutter test
-          echo "FLSUM create_test_s=$(( $(date +%s) - t1 ))"
+          rc1=0
+          flutter test > ../t1.log 2>&1 || rc1=$?
+          tail -n 3 ../t1.log
+          rc2=$rc1
+          if [ "$rc1" != "0" ]; then
+            flutter clean > /dev/null 2>&1 || true
+            flutter pub get > /dev/null 2>&1 || true
+            rc2=0
+            flutter test > ../t2.log 2>&1 || rc2=$?
+            tail -n 3 ../t2.log
+          fi
+          echo "FLSUM test_rc1=$rc1 test_rc2_after_clean=$rc2"
+          exit $rc2

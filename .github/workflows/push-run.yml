@@ -1,0 +1,16 @@
+name: push-run
+on:
+  push:
+    paths:
+      - .github/workflows/push-run.yml
+  workflow_dispatch:
+jobs:
+  p:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          before=$(du -sh . | cut -f1)
+          rm -rf big
+          after=$(du -sh . | cut -f1)
+          echo "PUSHSUM event=${{ github.event_name }} commit_time=${{ github.event.head_commit.timestamp }} step_start=$(date -u +%Y-%m-%dT%H:%M:%SZ) ws_before=$before ws_after=$after"

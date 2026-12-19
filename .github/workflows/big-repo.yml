@@ -1,0 +1,24 @@
+name: big-repo
+on:
+  workflow_dispatch:
+jobs:
+  big:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 25
+    steps:
+      - run: |
+          now() { perl -MTime::HiRes=time -e 'printf "%.1f", time'; }
+          t0=$(now)
+          if [ -d big/flutter/.git ]; then
+            mode=fetch
+            git -C big/flutter fetch --quiet origin
+          else
+            mode=clone
+            mkdir -p big
+            git clone --quiet https://github.com/flutter/flutter.git big/flutter
+          fi
+          t1=$(now)
+          secs=$(perl -e "printf '%.1f', $t1 - $t0")
+          size=$(du -sh big/flutter | cut -f1)
+          n=$(git -C big/flutter rev-list --count HEAD)
+          echo "BIGREPO mode=$mode secs=$secs size=$size commits=$n"

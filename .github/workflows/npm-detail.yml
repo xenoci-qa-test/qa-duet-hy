@@ -1,0 +1,21 @@
+name: npm-detail
+on:
+  workflow_dispatch:
+jobs:
+  d:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          echo "NPMSUM registry=$(npm config get registry) maxsockets=$(npm config get maxsockets)"
+          for socks in 15 50; do
+            rm -rf "/tmp/npm$socks" && mkdir -p "/tmp/npm$socks" && cd "/tmp/npm$socks"
+            npm init -y > /dev/null
+            t0=$(date +%s)
+            npm install --no-audit --no-fund --prefer-online --maxsockets=$socks --cache "/tmp/npmcache$socks" --loglevel=http jest typescript > log.txt 2>&1
+            secs=$(( $(date +%s) - t0 ))
+            stats=$(grep 'http fetch' log.txt | sed -E 's/.* ([0-9]+)ms.*/\1/' | awk '{n++; s+=$1; if($1>m)m=$1; if($1>1000)c++} END{printf "fetches=%d avg_ms=%.0f max_ms=%d over_1s=%d", n, (n?s/n:0), m, c}')
+            echo "NPMSUM maxsockets=$socks install_s=$secs $stats"
+            grep 'http fetch' log.txt | sed -E 's/.*GET [0-9]+ ([^ ]+) ([0-9]+)ms.*/\2ms \1/' | sort -n -r | head -n 3 || true
+            cd /
+          done

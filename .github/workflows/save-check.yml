@@ -1,0 +1,15 @@
+name: save-check
+on:
+  workflow_dispatch:
+jobs:
+  s:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          t0=$(date +%s)
+          dd if=/dev/zero of=save-tmp.bin bs=1m count=2048 2> /dev/null
+          rm -f save-tmp.bin
+          echo "${{ github.run_id }}" > save-marker.txt
+          echo "SAVESUM marker_before=$m now=${{ github.run_id }} write_s=$(( $(date +%s) - t0 )) cpu=[$(sysctl -n machdep.cpu.brand_string)] xcode_apps=$(ls /Applications | grep -c '^Xcode_')"

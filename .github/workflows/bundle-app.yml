@@ -1,0 +1,21 @@
+name: bundle-app
+on:
+  workflow_dispatch:
+jobs:
+  r:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          mkdir -p rubyapp && cd rubyapp
+          v=no; [ -d vendor/bundle ] && v=yes
+          if [ ! -f Gemfile ]; then
+            printf 'source "https://rubygems.org"\ngem "rake"\ngem "rspec"\ngem "rubocop"\n' > Gemfile
+          fi
+          echo "RBSUM vendor_before=$v source=[$(bundle config get mirror.https://rubygems.org 2>/dev/null | tail -n 1)]"
+          t0=$(date +%s)
+          bundle config set --local path vendor/bundle
+          bundle install --jobs 4 > ../bundle.log 2>&1
+          n=$(grep -c '^Fetching' ../bundle.log || true)
+          tail -n 2 ../bundle.log
+          echo "RBSUM install_s=$(( $(date +%s) - t0 )) fetched=$n gems=$(bundle list 2>/dev/null | grep -c '^  \*' || true)"

@@ -1,0 +1,16 @@
+name: save-big
+on:
+  workflow_dispatch:
+jobs:
+  b:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          t0=$(date +%s)
+          rc=0; err=$(dd if=/dev/zero of=save-big.bin bs=1m count=8192 2>&1 > /dev/null) || rc=$?
+          rm -f save-big.bin
+          echo "${{ github.run_id }}" > save-marker.txt
+          echo "BIGSAVESUM marker_before=$m dd_rc=$rc write_s=$(( $(date +%s) - t0 )) cpu=[$(sysctl -n machdep.cpu.brand_string)]"
+          [ "$rc" = 0 ] || echo "dd_err=$(echo "$err" | tail -n 1)"

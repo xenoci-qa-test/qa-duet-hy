@@ -1,0 +1,14 @@
+name: disk-check
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          out=""
+          for d in pkg nodeapp rubyapp expoapp fapp par keep fill; do
+            if [ -e "$d" ]; then out="$out $d=yes"; else out="$out $d=no"; fi
+          done
+          echo "CHKSUM$out df=[$(df -h . | tail -n 1 | tr -s ' ' | cut -d' ' -f3)] ws=[$(du -sh . 2>/dev/null | cut -f1)]"

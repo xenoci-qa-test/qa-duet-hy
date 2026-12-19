@@ -1,0 +1,16 @@
+name: dd-build
+on:
+  workflow_dispatch:
+jobs:
+  b:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          dd="$HOME/Library/Developer/Xcode/DerivedData"
+          n=0; [ -d "$dd" ] && n=$(ls "$dd" | wc -l | tr -d ' ')
+          echo "DDSUM entries_before=$n"
+          cd pkg
+          t0=$(date +%s)
+          xcodebuild build -scheme Calc-Package -destination 'platform=macOS' -quiet > ../dd.log 2>&1
+          echo "DDSUM build_s=$(( $(date +%s) - t0 )) entries_after=$(ls "$dd" | wc -l | tr -d ' ') dd_mb=$(du -sm "$dd" | cut -f1)"

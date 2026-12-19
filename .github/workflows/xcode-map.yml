@@ -7,12 +7,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          sum="XMAPSUM2 default=$(xcode-select -p | cut -d/ -f3)"
-          for app in /Applications/Xcode_*.app; do
-            n=$(basename "$app" .app)
-            tgt=$(readlink "$app" 2>/dev/null || echo real)
-            rc=0
-            ver=$(DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version 2>/dev/null | grep '^Xcode' | head -1) || rc=$?
-            sum="$sum ${n#Xcode_}>${tgt##*/}=$rc:${ver#Xcode }"
+          for v in 26.0 26.3 26.4 26.5 26.6 27.0 27.1; do
+            app="/Applications/Xcode_$v.app"
+            link=$(readlink "$app" || echo real)
+            ver=$(DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version 2>&1 | head -n 1)
+            echo "XMAP asked=$v link=[$link] got=[$ver]"
           done
-          echo "$sum"
+          echo "XMAP default=[$(xcodebuild -version | head -n 1)] select=[$(xcode-select -p)]"

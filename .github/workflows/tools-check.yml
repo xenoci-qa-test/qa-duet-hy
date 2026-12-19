@@ -1,0 +1,34 @@
+name: tools-check
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          v() {
+            if command -v "$1" > /dev/null 2>&1; then
+              out=$("$@" 2>&1 | head -n 1 | cut -c1-60)
+              echo "TOOLSUM $1: $out"
+            else
+              echo "TOOLSUM $1: missing"
+            fi
+          }
+          v ruby --version
+          v gem --version
+          v bundle --version
+          v pod --version
+          v fastlane --version
+          v java -version
+          v gradle --version
+          v go version
+          v rustc --version
+          v python3 --version
+          v brew --version
+          v xcodes version
+          v yarn --version
+          v pnpm --version
+          v flutter --version
+          v dart --version
+          ls /Applications | grep -i xcode | tr '\n' ' '; echo

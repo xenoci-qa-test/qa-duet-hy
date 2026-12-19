@@ -4,7 +4,7 @@ on:
 jobs:
   io:
     runs-on: xenobox-macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 4
     strategy:
       fail-fast: false
       matrix:
@@ -14,7 +14,9 @@ jobs:
           now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
           m=no; [ -f churn-marker.txt ] && m=$(cat churn-marker.txt)
           echo "IOSUM k=${{ matrix.k }} start marker=$m df=[$(df -h . | tail -n 1 | tr -s ' ' | cut -d' ' -f2-5)]"
+          echo "IOSUM k=${{ matrix.k }} ws_begin=$(date -u +%H:%M:%S)"
           t0=$(now); rc1=0; dd if=/dev/zero of="io-${{ matrix.k }}.bin" bs=1m count=2048 2> ws.err || rc1=$?; sync; t1=$(now)
+          echo "IOSUM k=${{ matrix.k }} ws_done=$(date -u +%H:%M:%S)"
           t2=$(now); rc2=0; dd if=/dev/zero of="/tmp/io.bin" bs=1m count=2048 2> tmp.err || rc2=$?; sync; t3=$(now)
           echo "IOSUM k=${{ matrix.k }} ws_rc=$rc1 ws_err=[$(tail -n 1 ws.err | cut -c1-100)] tmp_rc=$rc2 tmp_err=[$(tail -n 1 tmp.err | cut -c1-100)]"
           rm -f "io-${{ matrix.k }}.bin" /tmp/io.bin ws.err tmp.err

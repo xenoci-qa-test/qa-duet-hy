@@ -1,0 +1,20 @@
+name: io-speed
+on:
+  workflow_dispatch:
+jobs:
+  io:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        k: [one, two, three, four]
+    steps:
+      - run: |
+          now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+          m=no; [ -f churn-marker.txt ] && m=$(cat churn-marker.txt)
+          t0=$(now); dd if=/dev/zero of="io-${{ matrix.k }}.bin" bs=1m count=2048 2> /dev/null; sync; t1=$(now)
+          t2=$(now); dd if=/dev/zero of="/tmp/io.bin" bs=1m count=2048 2> /dev/null; sync; t3=$(now)
+          rm -f "io-${{ matrix.k }}.bin" /tmp/io.bin
+          ws=$(perl -e "printf '%.0f', 2048/($t1-$t0)")
+          tmp=$(perl -e "printf '%.0f', 2048/($t3-$t2)")
+          echo "IOSUM k=${{ matrix.k }} marker=$m cpu=[$(sysctl -n machdep.cpu.brand_string)] mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 )) xcode_apps=$(ls /Applications | grep -c '^Xcode_') workspace_mb_s=$ws tmp_mb_s=$tmp"

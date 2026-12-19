@@ -1,0 +1,22 @@
+name: disk-limit
+on:
+  workflow_dispatch:
+jobs:
+  d:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          echo "LIMSUM df_before=[$(df -h . | tail -n 1 | tr -s ' ' | cut -d' ' -f2-5)]"
+          mkdir -p fill
+          i=0
+          rc=0
+          while [ $i -lt 40 ]; do
+            if ! mkfile -n 1g "fill/f$i" 2> fill.err; then rc=1; break; fi
+            if ! dd if=/dev/zero of="fill/f$i" bs=1m count=1024 2>> fill.err; then rc=1; break; fi
+            i=$((i + 1))
+          done
+          echo "LIMSUM wrote_gb=$i stopped_with_error=$rc err=[$(tail -n 1 fill.err | cut -c1-120)]"
+          echo "LIMSUM df_full=[$(df -h . | tail -n 1 | tr -s ' ' | cut -d' ' -f2-5)]"
+          rm -rf fill fill.err
+          echo "LIMSUM df_after_clean=[$(df -h . | tail -n 1 | tr -s ' ' | cut -d' ' -f2-5)]"

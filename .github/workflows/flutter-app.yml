@@ -1,0 +1,26 @@
+name: flutter-app
+on:
+  workflow_dispatch:
+jobs:
+  f:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - id: t
+        run: |
+          p=no; [ -d pkg ] && p=yes
+          a=no; [ -d fapp ] && a=yes
+          echo "FLSUM pkg_dir=$p app_before=$a tool_cache=${RUNNER_TOOL_CACHE:-none}"
+          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: false
+      - run: |
+          echo "FLSUM setup_s=$(( $(date +%s) - ${{ steps.t.outputs.t0 }} ))"
+          flutter --version | head -n 1
+          t1=$(date +%s)
+          if [ ! -d fapp ]; then flutter create --platforms=ios,macos fapp; fi
+          cd fapp
+          flutter test
+          echo "FLSUM create_test_s=$(( $(date +%s) - t1 ))"

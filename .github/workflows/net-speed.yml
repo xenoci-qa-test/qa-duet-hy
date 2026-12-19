@@ -1,0 +1,28 @@
+name: net-speed
+on:
+  workflow_dispatch:
+jobs:
+  s:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          for u in https://registry.npmjs.org/jest https://pub.dev/api/packages/http https://github.com/ https://storage.googleapis.com/; do
+            s=""
+            i=0
+            while [ $i -lt 5 ]; do
+              t=$(curl -s -o /dev/null -w '%{time_total}' "$u" || echo 9)
+              s="$s+$t"
+              i=$((i + 1))
+            done
+            avg=$(perl -e "printf '%.2f', (0$s)/5")
+            echo "NETSUM url=$u avg_request_s=$avg"
+          done
+          tb=$(npm view typescript dist.tarball)
+          r=$(curl -s -o /dev/null -w 'bytes=%{size_download} bps=%{speed_download} total_s=%{time_total}' "$tb")
+          echo "NETSUM typescript_tarball $r"
+          t0=$(date +%s)
+          rm -rf /tmp/npmtry && mkdir -p /tmp/npmtry && cd /tmp/npmtry
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund --prefer-online jest typescript > /tmp/npmtry.log 2>&1
+          echo "NETSUM fresh_npm_install_s=$(( $(date +%s) - t0 )) pkgs=$(ls node_modules | wc -l | tr -d ' ')"

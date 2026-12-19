@@ -1,0 +1,15 @@
+name: conc-limit
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        k: [a, b, c, d, e, f, g, h]
+    steps:
+      - run: |
+          echo "CONCSUM k=${{ matrix.k }} start=$(date -u +%H:%M:%S) cpu=$(sysctl -n hw.ncpu)"
+          sleep 45
+          echo "CONCSUM k=${{ matrix.k }} end=$(date -u +%H:%M:%S)"

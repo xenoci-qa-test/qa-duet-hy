@@ -1,0 +1,13 @@
+name: fail-why
+on:
+  workflow_dispatch:
+jobs:
+  bad:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          mkdir -p fw
+          printf 'let x: Int = "text"\nprint(x)\n' > fw/bad.swift
+          echo "FWSUM start=$(date -u +%H:%M:%S)"
+          xcrun swiftc fw/bad.swift -o fw/bad

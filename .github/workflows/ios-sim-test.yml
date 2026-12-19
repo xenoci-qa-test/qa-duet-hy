@@ -1,0 +1,25 @@
+name: ios-sim-test
+on:
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          if [ ! -f pkg/Package.swift ]; then echo "IOSSUM pkg missing"; exit 1; fi
+          udid=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          name=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | sed -E 's/^ *([^(]+) \(.*/\1/')
+          echo "IOSSUM sim=[$name]"
+          dd=no; [ -d "$HOME/Library/Developer/Xcode/DerivedData" ] && dd=$(ls "$HOME/Library/Developer/Xcode/DerivedData" | wc -l | tr -d ' ')
+          echo "IOSSUM derived_data_entries_before=$dd"
+          cd pkg
+          sch=Calc
+          if xcodebuild -list 2>/dev/null | grep -q 'Calc-Package'; then sch=Calc-Package; fi
+          echo "IOSSUM scheme=$sch"
+          t0=$(date +%s)
+          rc=0
+          xcodebuild test -scheme "$sch" -destination "id=$udid" -quiet > ../ios.log 2>&1 || rc=$?
+          tail -n 15 ../ios.log
+          echo "IOSSUM test_rc=$rc secs=$(( $(date +%s) - t0 ))"
+          exit $rc

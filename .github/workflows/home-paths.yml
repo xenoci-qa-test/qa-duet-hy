@@ -1,0 +1,19 @@
+name: home-paths
+on:
+  workflow_dispatch:
+jobs:
+  h:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          out=""
+          for d in "$HOME/.pub-cache" "$HOME/.npm" "$HOME/.cocoapods" "$HOME/Library/Caches/CocoaPods" "$HOME/Library/Developer/Xcode/DerivedData" "$HOME/.gradle" "$HOME/.cache" "$HOME/qa-any" "$RUNNER_TOOL_CACHE/qa-tool"; do
+            name=$(echo "$d" | sed "s|$HOME|~|; s|$RUNNER_TOOL_CACHE|TOOLCACHE|")
+            m=no
+            if [ -f "$d/.qa-marker" ]; then m=$(cat "$d/.qa-marker"); fi
+            mkdir -p "$d" 2>/dev/null || true
+            echo "${{ github.run_id }}" > "$d/.qa-marker" 2>/dev/null || m="$m(unwritable)"
+            out="$out $name=$m"
+          done
+          echo "HOMESUM$out"

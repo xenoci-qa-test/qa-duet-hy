@@ -1,0 +1,26 @@
+name: node-app
+on:
+  workflow_dispatch:
+jobs:
+  n:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          nm=no; [ -d nodeapp/node_modules ] && nm=yes
+          echo "NODESUM node=$(node --version) npm=$(npm --version) node_modules_before=$nm"
+          mkdir -p nodeapp
+          cd nodeapp
+          if [ ! -f package.json ]; then
+            npm init -y > /dev/null
+            npm pkg set scripts.test="jest"
+            mkdir -p tests
+            printf 'test("adds", () => { expect(1 + 1).toBe(2); });\n' > tests/add.test.js
+          fi
+          t0=$(date +%s)
+          npm install --no-audit --no-fund jest typescript > ../npm.log 2>&1
+          tail -n 2 ../npm.log
+          t1=$(date +%s)
+          npm test > ../jest.log 2>&1
+          tail -n 4 ../jest.log
+          echo "NODESUM install_s=$((t1 - t0)) test_s=$(( $(date +%s) - t1 )) node_modules_mb=$(du -sm node_modules | cut -f1)"

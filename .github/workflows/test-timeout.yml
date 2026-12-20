@@ -1,0 +1,31 @@
+name: test-timeout
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          if [ ! -f swslow/Package.swift ]; then
+            mkdir -p swslow/Sources/Slow swslow/Tests/SlowTests
+            cat > swslow/Package.swift <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Slow", targets: [.target(name: "Slow"), .testTarget(name: "SlowTests", dependencies: ["Slow"])])
+          EOS
+            cat > swslow/Sources/Slow/Slow.swift <<'EOS'
+          public enum Slow { public static let ok = true }
+          EOS
+            cat > swslow/Tests/SlowTests/SlowTests.swift <<'EOS'
+          import XCTest
+          @testable import Slow
+          final class SlowTests: XCTestCase {
+            func testFast() { XCTAssertTrue(Slow.ok) }
+            func testTooSlowOnPurpose() { Thread.sleep(forTimeInterval: 120); XCTAssertTrue(Slow.ok) }
+          }
+          EOS
+          fi
+          echo "TOSUM start $(date -u +%H:%M:%S)"
+          cd swslow
+          swift test --parallel --xunit-output ../xunit-slow.xml

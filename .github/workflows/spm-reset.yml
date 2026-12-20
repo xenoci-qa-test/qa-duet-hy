@@ -1,0 +1,27 @@
+name: spm-reset
+on:
+  workflow_dispatch:
+jobs:
+  r:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          cd swbig
+          ws=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          where() { t=$(cd .build/ 2>/dev/null && pwd -P || true); case "$t" in "$ws"/*) echo workspace ;; "") echo none ;; *) echo outside ;; esac; }
+          link_before=no; [ -L .build ] && link_before=yes
+          crc=0; swift package reset > ../reset.log 2>&1 || crc=$?
+          left_mb=$(du -sm .build/ 2>/dev/null | cut -f1 || true)
+          t0=$(date +%s); brc=0; swift build > ../reset-build.log 2>&1 || brc=$?; t1=$(date +%s)
+          steps=$(grep -o '\[[0-9]* / [0-9]*\]' ../reset-build.log | tail -n 1 | tr -d ' ')
+          compiled=$(grep -c 'Compiling' ../reset-build.log || true)
+          out=$(swift run --skip-build Echo 2>&1 | tail -n 1)
+          link_after=no; [ -L .build ] && link_after=yes
+          where_after=$(where)
+          cd ..
+          echo "${{ github.run_id }}" > save-marker.txt
+          echo "RESETSUM marker_before=$m link_before=$link_before reset_rc=$crc left_after_reset_mb=${left_mb:-0} build_rc=$brc build_s=$(( t1 - t0 )) last_step=$steps compiling_lines=$compiled run_out=[$out] link_after=$link_after where_after=$where_after"
+          tail -n 2 reset-build.log
+          [ "$brc" = 0 ]

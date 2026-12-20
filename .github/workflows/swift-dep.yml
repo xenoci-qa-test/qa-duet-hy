@@ -27,11 +27,13 @@ jobs:
           t0=$(date +%s); rrc=0; swift package resolve > ../resolve.log 2>&1 || rrc=$?; t1=$(date +%s)
           brc=0; swift build > ../build.log 2>&1 || brc=$?; t2=$(date +%s)
           out=$(swift run --skip-build Cli 2>&1 | tail -n 1)
-          url=$(git -C .build/checkouts/swift-argument-parser remote get-url origin 2>/dev/null || echo none)
+          rdir=$(ls -d .build/repositories/swift-argument-parser-* 2>/dev/null | head -n 1)
+          url=none; [ -n "$rdir" ] && url=$(git -C "$rdir" remote get-url origin 2>/dev/null || echo none)
           case "$url" in https://github.com/*) src=github ;; none) src=none ;; *) src=other ;; esac
+          rew=$(git config --global --get-regexp '^url\.' 2>/dev/null | wc -l | tr -d ' ')
           ver=$(grep -m1 '"version"' Package.resolved | tr -d ' ",' | cut -d: -f2)
           cd ..
           echo "${{ github.run_id }}" > save-marker.txt
-          echo "DEPSUM marker_before=$m made=$made had_checkout=$had_co resolve_rc=$rrc resolve_s=$(( t1 - t0 )) build_rc=$brc build_s=$(( t2 - t1 )) run_out=[$out] origin=$src ver=$ver"
+          echo "DEPSUM marker_before=$m made=$made had_checkout=$had_co resolve_rc=$rrc resolve_s=$(( t1 - t0 )) build_rc=$brc build_s=$(( t2 - t1 )) run_out=[$out] origin=$src url_rewrites=$rew ver=$ver"
           tail -n 3 resolve.log; tail -n 2 build.log
           [ "$rrc" = 0 ] && [ "$brc" = 0 ]

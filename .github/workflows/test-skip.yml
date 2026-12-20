@@ -1,0 +1,39 @@
+name: test-skip
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          made=no
+          if [ ! -f swskip/Package.swift ]; then
+            made=yes
+            mkdir -p swskip/Sources/Calc3 swskip/Tests/Calc3Tests
+            cat > swskip/Package.swift <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Calc3", targets: [.target(name: "Calc3"), .testTarget(name: "Calc3Tests", dependencies: ["Calc3"])])
+          EOS
+            cat > swskip/Sources/Calc3/Calc3.swift <<'EOS'
+          public enum Calc3 { public static func half(_ x: Int) -> Int { x / 2 } }
+          EOS
+            cat > swskip/Tests/Calc3Tests/Calc3Tests.swift <<'EOS'
+          import XCTest
+          @testable import Calc3
+          final class Calc3Tests: XCTestCase {
+            func testHalfTen() { XCTAssertEqual(Calc3.half(10), 5) }
+            func testHalfOne() { XCTAssertEqual(Calc3.half(1), 0) }
+            func testSkippedOnPurpose() throws { throw XCTSkip("skipped on purpose for QA") }
+          }
+          EOS
+          fi
+          cd swskip
+          t0=$(date +%s); rc=0; swift test --xunit-output ../xunit-skip.xml > ../skip-out.log 2>&1 || rc=$?; t1=$(date +%s)
+          cd ..
+          tests=$(grep -o 'tests="[0-9]*"' xunit-skip.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
+          skips=$(grep -o 'skipped="[0-9]*"' xunit-skip.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
+          echo "SKIPSUM made=$made rc=$rc test_s=$(( t1 - t0 )) xunit_tests=${tests:-none} xunit_skipped=${skips:-none}"
+          tail -n 2 skip-out.log
+          exit "$rc"

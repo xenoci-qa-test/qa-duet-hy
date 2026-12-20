@@ -1,0 +1,13 @@
+name: ws-wipe
+on:
+  workflow_dispatch:
+jobs:
+  w:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          before=$(ls -A | wc -l | tr -d ' ')
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          after=$(ls -A | wc -l | tr -d ' ')
+          echo "WIPESUM entries_before=$before entries_after=$after"

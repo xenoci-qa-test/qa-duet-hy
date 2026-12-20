@@ -1,0 +1,37 @@
+name: test-report
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          if [ ! -f swfail/Package.swift ]; then
+            mkdir -p swfail/Sources/Calc2 swfail/Tests/Calc2Tests
+            cat > swfail/Package.swift <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Calc2", targets: [.target(name: "Calc2"), .testTarget(name: "Calc2Tests", dependencies: ["Calc2"])])
+          EOS
+            cat > swfail/Sources/Calc2/Calc2.swift <<'EOS'
+          public enum Calc2 { public static func twice(_ x: Int) -> Int { x * 2 } }
+          EOS
+            cat > swfail/Tests/Calc2Tests/Calc2Tests.swift <<'EOS'
+          import XCTest
+          @testable import Calc2
+          final class Calc2Tests: XCTestCase {
+            func testTwiceTen() { XCTAssertEqual(Calc2.twice(10), 20) }
+            func testTwiceZero() { XCTAssertEqual(Calc2.twice(0), 0) }
+            func testTwiceWrongOnPurpose() { XCTAssertEqual(Calc2.twice(7), 15, "deliberate failure for QA") }
+          }
+          EOS
+          fi
+          cd swfail
+          rc=0; swift test --parallel --xunit-output ../xunit.xml > ../test-out.log 2>&1 || rc=$?
+          cd ..
+          tests=$(grep -o 'tests="[0-9]*"' xunit.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
+          fails=$(grep -o 'failures="[0-9]*"' xunit.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
+          echo "TESTSUM rc=$rc xunit_tests=${tests:-none} xunit_failures=${fails:-none}"
+          grep -m 3 -E 'error|failed' test-out.log || true
+          exit "$rc"

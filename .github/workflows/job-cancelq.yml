@@ -1,0 +1,30 @@
+name: job-cancelq
+on:
+  workflow_dispatch:
+jobs:
+  qa:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    concurrency:
+      group: job-cancelq-${{ github.run_id }}
+      cancel-in-progress: true
+    steps:
+      - run: |
+          m=no; [ -f jc-marker.txt ] && m=$(cat jc-marker.txt)
+          echo "JCSUM job=qa start=$(date -u +%H:%M:%S) marker_before=$m"
+          sleep 45
+          echo "qa-${{ github.run_id }}" > jc-marker.txt
+          echo "JCSUM job=qa end=$(date -u +%H:%M:%S)"
+  qb:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    concurrency:
+      group: job-cancelq-${{ github.run_id }}
+      cancel-in-progress: true
+    steps:
+      - run: |
+          m=no; [ -f jc-marker.txt ] && m=$(cat jc-marker.txt)
+          echo "JCSUM job=qb start=$(date -u +%H:%M:%S) marker_before=$m"
+          sleep 45
+          echo "qb-${{ github.run_id }}" > jc-marker.txt
+          echo "JCSUM job=qb end=$(date -u +%H:%M:%S)"

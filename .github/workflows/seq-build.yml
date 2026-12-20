@@ -1,0 +1,33 @@
+name: seq-build
+on:
+  workflow_dispatch:
+jobs:
+  pa:
+    needs: pb
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          before=no; [ -f par-a.txt ] && before=$(cat par-a.txt)
+          other=no; [ -f par-b.txt ] && other=$(cat par-b.txt)
+          cd swpass
+          t0=$(date +%s); rc=0; swift build --build-tests > ../par-a.log 2>&1 || rc=$?; t1=$(date +%s)
+          cd ..
+          echo "${{ github.run_id }}" > par-a.txt
+          echo "PARSUM job=pa a_before=$before b_seen=$other build_rc=$rc build_s=$(( t1 - t0 ))"
+          tail -n 1 par-a.log
+          [ "$rc" = 0 ]
+  pb:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          before=no; [ -f par-b.txt ] && before=$(cat par-b.txt)
+          other=no; [ -f par-a.txt ] && other=$(cat par-a.txt)
+          cd swdep
+          t0=$(date +%s); rc=0; swift build > ../par-b.log 2>&1 || rc=$?; t1=$(date +%s)
+          cd ..
+          echo "${{ github.run_id }}" > par-b.txt
+          echo "PARSUM job=pb b_before=$before a_seen=$other build_rc=$rc build_s=$(( t1 - t0 ))"
+          tail -n 1 par-b.log
+          [ "$rc" = 0 ]

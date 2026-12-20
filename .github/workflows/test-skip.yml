@@ -35,5 +35,7 @@ jobs:
           tests=$(grep -o 'tests="[0-9]*"' xunit-skip.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
           skips=$(grep -o 'skipped="[0-9]*"' xunit-skip.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
           echo "SKIPSUM made=$made rc=$rc test_s=$(( t1 - t0 )) xunit_tests=${tests:-none} xunit_skipped=${skips:-none}"
+          echo "SKIPCASE $(grep -A2 'testSkippedOnPurpose' xunit-skip.xml 2>/dev/null | tr -d '\n' | cut -c1-240)"
+          echo "SKIPOUT $(grep -m1 -i 'skipped' skip-out.log | cut -c1-200)"
           tail -n 2 skip-out.log
           exit "$rc"

@@ -1,0 +1,25 @@
+name: need-queue
+on:
+  workflow_dispatch:
+jobs:
+  qb:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f nq-marker.txt ] && m=$(cat nq-marker.txt)
+          echo "NQSUM job=qb start=$(date -u +%H:%M:%S) marker_before=$m"
+          sleep 45
+          echo "qb-${{ github.run_id }}" > nq-marker.txt
+          echo "NQSUM job=qb end=$(date -u +%H:%M:%S)"
+  qa:
+    needs: qb
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f nq-marker.txt ] && m=$(cat nq-marker.txt)
+          echo "NQSUM job=qa start=$(date -u +%H:%M:%S) marker_before=$m"
+          sleep 45
+          echo "qa-${{ github.run_id }}" > nq-marker.txt
+          echo "NQSUM job=qa end=$(date -u +%H:%M:%S)"

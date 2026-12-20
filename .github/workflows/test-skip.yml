@@ -30,7 +30,7 @@ jobs:
           EOS
           fi
           cd swskip
-          t0=$(date +%s); rc=0; swift test --xunit-output ../xunit-skip.xml > ../skip-out.log 2>&1 || rc=$?; t1=$(date +%s)
+          t0=$(date +%s); rc=0; swift test --parallel --xunit-output ../xunit-skip.xml > ../skip-out.log 2>&1 || rc=$?; t1=$(date +%s)
           cd ..
           tests=$(grep -o 'tests="[0-9]*"' xunit-skip.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
           skips=$(grep -o 'skipped="[0-9]*"' xunit-skip.xml 2>/dev/null | head -n 1 | tr -dc '0-9')

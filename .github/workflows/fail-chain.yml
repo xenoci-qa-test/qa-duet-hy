@@ -1,0 +1,28 @@
+name: fail-chain
+on:
+  workflow_dispatch:
+jobs:
+  first:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          echo "${{ github.run_id }}" > save-marker.txt
+          echo "FCSUM job=first marker_before=$m now=${{ github.run_id }}"
+          exit 7
+  second:
+    needs: first
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "FCSUM job=second should_not_run"
+  always:
+    needs: first
+    if: always()
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          echo "FCSUM job=always first_result=${{ needs.first.result }} marker_seen=$m"

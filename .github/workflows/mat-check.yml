@@ -1,0 +1,26 @@
+name: mat-check
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      max-parallel: 1
+      matrix:
+        name: [qa, qb]
+    steps:
+      - run: |
+          m=no; [ -f mc-marker.txt ] && m=$(cat mc-marker.txt)
+          echo "MCSUM job=${{ matrix.name }} start=$(date -u +%H:%M:%S) marker_before=$m"
+          if [ "${{ matrix.name }}" = "qa" ]; then
+            sleep 30
+            echo "qa-${{ github.run_id }}" > mc-marker.txt
+            echo "MCSUM job=qa wrote=$(date -u +%H:%M:%S)"
+            exit 0
+          fi
+          if [ "$m" != "qa-${{ github.run_id }}" ]; then
+            echo "::error::qb did not see qa marker (got $m)"
+            exit 7
+          fi
+          echo "MCSUM job=qb saw_qa=yes"

@@ -1,0 +1,21 @@
+name: rerun-chain
+on:
+  workflow_dispatch:
+jobs:
+  first:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f rerun-marker.txt ] && m=$(cat rerun-marker.txt)
+          echo "${{ github.run_id }}-${{ github.run_attempt }}" > rerun-marker.txt
+          echo "RRSUM job=first attempt=${{ github.run_attempt }} marker_before=$m"
+          [ "${{ github.run_attempt }}" != "1" ]
+  second:
+    needs: first
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f rerun-marker.txt ] && m=$(cat rerun-marker.txt)
+          echo "RRSUM job=second attempt=${{ github.run_attempt }} marker_seen=$m"

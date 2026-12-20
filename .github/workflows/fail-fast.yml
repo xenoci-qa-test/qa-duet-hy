@@ -1,0 +1,21 @@
+name: fail-fast
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: true
+      matrix:
+        name: [qa, qb]
+    steps:
+      - run: |
+          echo "FFSUM job=${{ matrix.name }} start=$(date -u +%H:%M:%S)"
+          if [ "${{ matrix.name }}" = "qa" ]; then
+            sleep 20
+            echo "FFSUM job=qa fail=$(date -u +%H:%M:%S)"
+            exit 3
+          fi
+          sleep 90
+          echo "FFSUM job=qb end=$(date -u +%H:%M:%S)"

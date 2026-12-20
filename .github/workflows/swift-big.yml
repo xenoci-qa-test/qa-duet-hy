@@ -29,9 +29,11 @@ jobs:
           brc=0; swift build > ../big-build.log 2>&1 || brc=$?; t2=$(date +%s)
           out=$(swift run --skip-build Echo 2>&1 | tail -n 1)
           deps=$(ls .build/checkouts 2>/dev/null | wc -l | tr -d ' ')
-          bsize=$(du -sm .build 2>/dev/null | cut -f1)
+          bsize=$(du -sm .build/ 2>/dev/null | cut -f1)
+          blink=no; [ -L .build ] && blink=yes
+          ws=$(cd "$GITHUB_WORKSPACE" && pwd -P); tgt=$(cd .build/ 2>/dev/null && pwd -P || true); case "$tgt" in "$ws"/*) bwhere=workspace ;; "") bwhere=none ;; *) bwhere=outside ;; esac
           cd ..
           echo "${{ github.run_id }}" > save-marker.txt
-          echo "BIGSUM marker_before=$m made=$made had_checkout=$had_co resolve_rc=$rrc resolve_s=$(( t1 - t0 )) build_rc=$brc build_s=$(( t2 - t1 )) run_out=[$out] deps=$deps build_mb=$bsize cpu=[$(sysctl -n machdep.cpu.brand_string)]"
+          echo "BIGSUM marker_before=$m made=$made had_checkout=$had_co resolve_rc=$rrc resolve_s=$(( t1 - t0 )) build_rc=$brc build_s=$(( t2 - t1 )) run_out=[$out] deps=$deps build_mb=$bsize build_link=$blink build_where=$bwhere cpu=[$(sysctl -n machdep.cpu.brand_string)]"
           tail -n 2 big-resolve.log; tail -n 2 big-build.log
           [ "$rrc" = 0 ] && [ "$brc" = 0 ]

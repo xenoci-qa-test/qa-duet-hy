@@ -1,0 +1,20 @@
+name: checkout-mirror
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - id: t0
+        run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          clean: false
+      - run: |
+          now=$(date +%s)
+          commits=$(git rev-list --count HEAD)
+          objs=$(git count-objects -v | awk '/^count|^in-pack/{s+=$2} END{print s}')
+          alt=no; [ -s .git/objects/info/alternates ] && alt=yes
+          echo "COSUM checkout_s=$(( now - ${{ steps.t0.outputs.t }} )) commits=$commits objects=$objs alternates=$alt"

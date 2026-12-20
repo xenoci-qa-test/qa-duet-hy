@@ -1,0 +1,36 @@
+name: mac-gate
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [ga, gb, gc, gd, ge, gf]
+    steps:
+      - run: |
+          d="$RUNNER_TEMP/speed"
+          rm -rf "$d"; mkdir -p "$d/Sources/Adder"
+          cat > "$d/Package.swift" <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Adder", targets: [.target(name: "Adder")])
+          EOS
+          cat > "$d/Sources/Adder/Adder.swift" <<'EOS'
+          public enum Adder { public static func sum(_ a: Int, _ b: Int) -> Int { a + b } }
+          EOS
+          cd "$d"
+          mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+          t0=$(date +%s); drc=0; swift package describe > /dev/null 2>&1 || drc=$?; t1=$(date +%s)
+          brc=0; swift build > b1.log 2>&1 || brc=$?; t2=$(date +%s)
+          touch Sources/Adder/Adder.swift
+          irc=0; swift build > b2.log 2>&1 || irc=$?; t3=$(date +%s)
+          echo "MGSUM job=${{ matrix.name }} cpu=[$(sysctl -n machdep.cpu.brand_string)] ncpu=$(sysctl -n hw.ncpu) mem_gb=$mem describe_s=$(( t1 - t0 )) cold_s=$(( t2 - t1 )) incr_s=$(( t3 - t2 )) rc=$drc/$brc/$irc"
+          tail -n 1 b1.log; tail -n 1 b2.log
+          if [ "$brc" != 0 ] || [ "$irc" != 0 ]; then exit 1; fi
+          if [ "$mem" -ge 20 ]; then
+            echo "::error::this leg ran on the 22GB Mac (cold_s=$(( t2 - t1 )))"
+            exit 9
+          fi

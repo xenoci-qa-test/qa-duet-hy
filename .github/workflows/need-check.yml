@@ -1,0 +1,27 @@
+name: need-check
+on:
+  workflow_dispatch:
+jobs:
+  qa:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f nc-marker.txt ] && m=$(cat nc-marker.txt)
+          echo "NCSUM job=qa start=$(date -u +%H:%M:%S) marker_before=$m"
+          sleep 30
+          echo "qa-${{ github.run_id }}" > nc-marker.txt
+          echo "NCSUM job=qa wrote=$(date -u +%H:%M:%S)"
+  qb:
+    needs: qa
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f nc-marker.txt ] && m=$(cat nc-marker.txt)
+          echo "NCSUM job=qb start=$(date -u +%H:%M:%S) marker_before=$m"
+          if [ "$m" != "qa-${{ github.run_id }}" ]; then
+            echo "::error::qb did not see qa marker (got $m)"
+            exit 7
+          fi
+          echo "NCSUM job=qb saw_qa=yes"

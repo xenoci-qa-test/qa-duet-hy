@@ -1,0 +1,17 @@
+name: conc-queue
+on:
+  workflow_dispatch:
+concurrency:
+  group: conc-queue
+  cancel-in-progress: false
+jobs:
+  q:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f queue-marker.txt ] && m=$(cat queue-marker.txt)
+          echo "QSUM start=$(date -u +%H:%M:%S) marker_before=$m run=${{ github.run_id }}"
+          sleep 60
+          echo "${{ github.run_id }}" > queue-marker.txt
+          echo "QSUM end=$(date -u +%H:%M:%S)"

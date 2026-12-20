@@ -1,0 +1,24 @@
+name: round-map
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [ra, rb, rc, rd, re, rf]
+    steps:
+      - run: |
+          case "${{ matrix.name }}" in
+            ra) s=10 ;;
+            rb) s=25 ;;
+            rc) s=40 ;;
+            rd) s=55 ;;
+            re) s=70 ;;
+            rf) s=85 ;;
+          esac
+          echo "RMSUM job=${{ matrix.name }} sleep=$s start=$(date -u +%H:%M:%S)"
+          sleep "$s"
+          echo "RMSUM job=${{ matrix.name }} end=$(date -u +%H:%M:%S)"

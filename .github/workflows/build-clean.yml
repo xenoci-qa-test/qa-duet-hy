@@ -1,0 +1,26 @@
+name: build-clean
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          m=no; [ -f save-marker.txt ] && m=$(cat save-marker.txt)
+          cd swbig
+          ws=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          where() { t=$(cd .build/ 2>/dev/null && pwd -P || true); case "$t" in "$ws"/*) echo workspace ;; "") echo none ;; *) echo outside ;; esac; }
+          link_before=no; [ -L .build ] && link_before=yes
+          where_before=$(where)
+          rrc=0; rm -rf .build || rrc=$?
+          gone=yes; [ -e .build ] && gone=no
+          t0=$(date +%s); brc=0; swift build > ../clean-build.log 2>&1 || brc=$?; t1=$(date +%s)
+          out=$(swift run --skip-build Echo 2>&1 | tail -n 1)
+          link_after=no; [ -L .build ] && link_after=yes
+          where_after=$(where)
+          cd ..
+          echo "${{ github.run_id }}" > save-marker.txt
+          echo "CLEANSUM marker_before=$m link_before=$link_before where_before=$where_before rm_rc=$rrc gone=$gone build_rc=$brc build_s=$(( t1 - t0 )) run_out=[$out] link_after=$link_after where_after=$where_after"
+          tail -n 2 clean-build.log
+          [ "$brc" = 0 ]

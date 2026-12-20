@@ -1,0 +1,23 @@
+name: xc-skip
+on:
+  workflow_dispatch:
+jobs:
+  x:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          [ -f swskip/Package.swift ] || { echo "XCSUM no_package"; exit 2; }
+          cd swskip
+          t0=$(date +%s); rc=0
+          xcodebuild test -scheme Calc3 -destination 'platform=macOS' -resultBundlePath ../xc-skip.xcresult > ../xc-out.log 2>&1 || rc=$?
+          t1=$(date +%s)
+          cd ..
+          summ=$(grep -E 'Executed [0-9]+ tests' xc-out.log | tail -n 1 | cut -c1-160)
+          skipline=$(grep -m1 -i 'skipped' xc-out.log | cut -c1-160)
+          rb=no; [ -d xc-skip.xcresult ] && rb=yes
+          echo "XCSUM rc=$rc xcode_s=$(( t1 - t0 )) result_bundle=$rb"
+          echo "XCEXEC $summ"
+          echo "XCSKIP $skipline"
+          tail -n 2 xc-out.log
+          exit "$rc"

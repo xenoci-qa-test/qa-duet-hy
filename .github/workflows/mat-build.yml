@@ -1,0 +1,41 @@
+name: mat-build
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    strategy:
+      max-parallel: 1
+      matrix:
+        name: [first, second]
+    steps:
+      - run: |
+          made=no
+          if [ ! -f matbuild/Package.swift ]; then
+            made=yes
+            mkdir -p matbuild/Sources/Adder matbuild/Tests/AdderTests
+            cat > matbuild/Package.swift <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Adder", targets: [.target(name: "Adder"), .testTarget(name: "AdderTests", dependencies: ["Adder"])])
+          EOS
+            cat > matbuild/Sources/Adder/Adder.swift <<'EOS'
+          public enum Adder { public static func sum(_ a: Int, _ b: Int) -> Int { a + b } }
+          EOS
+            cat > matbuild/Tests/AdderTests/AdderTests.swift <<'EOS'
+          import XCTest
+          @testable import Adder
+          final class AdderTests: XCTestCase { func testSum() { XCTAssertEqual(Adder.sum(20,5), 25) } }
+          EOS
+          fi
+          cd matbuild
+          t0=$(date +%s); brc=0; swift build --build-tests > ../mb-build.log 2>&1 || brc=$?; t1=$(date +%s)
+          cd ..
+          echo "MBSUM job=${{ matrix.name }} made=$made build_rc=$brc build_s=$(( t1 - t0 ))"
+          tail -n 2 mb-build.log
+          if [ "${{ matrix.name }}" = "second" ] && [ "$made" = "yes" ]; then
+            echo "::error::second leg did not get first leg's package"
+            exit 7
+          fi
+          [ "$brc" = 0 ]

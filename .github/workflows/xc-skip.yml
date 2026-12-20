@@ -9,8 +9,10 @@ jobs:
       - run: |
           [ -f swskip/Package.swift ] || { echo "XCSUM no_package"; exit 2; }
           cd swskip
+          scheme=$(xcodebuild -list 2>/dev/null | awk '/Schemes:/{f=1;next} f&&NF{print $1; exit}')
+          echo "XCSCHEME ${scheme:-none}"
           t0=$(date +%s); rc=0
-          xcodebuild test -scheme Calc3 -destination 'platform=macOS' -resultBundlePath ../xc-skip.xcresult > ../xc-out.log 2>&1 || rc=$?
+          xcodebuild test -scheme "${scheme:-Calc3}" -destination 'platform=macOS' -resultBundlePath ../xc-skip.xcresult > ../xc-out.log 2>&1 || rc=$?
           t1=$(date +%s)
           cd ..
           summ=$(grep -E 'Executed [0-9]+ tests' xc-out.log | tail -n 1 | cut -c1-160)

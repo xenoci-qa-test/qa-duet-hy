@@ -1,0 +1,15 @@
+name: reuse-callee
+on:
+  workflow_call:
+    inputs:
+      who:
+        type: string
+        required: true
+jobs:
+  inner:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "RUSUM who=${{ inputs.who }} workflow=${{ github.workflow }} job=${{ github.job }} at=$(date -u +%H:%M:%S)"
+          sleep 10

@@ -1,0 +1,23 @@
+name: hash-files
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+jobs:
+  hash:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          n=$(find . -type f 2>/dev/null | wc -l | tr -d ' ')
+          sz=$(du -sk . 2>/dev/null | cut -f1)
+          echo "HFSUM step=count files=$n kb=$sz at=$(date -u +%H:%M:%S)"
+      - env:
+          H1: ${{ hashFiles('**/*.swift') }}
+        run: echo "HFSUM step=swift hash=${H1:-empty} at=$(date -u +%H:%M:%S)"
+      - env:
+          H2: ${{ hashFiles('**/package-lock.json') }}
+        run: echo "HFSUM step=lock hash=${H2:-empty} at=$(date -u +%H:%M:%S)"
+      - env:
+          H3: ${{ hashFiles('**/*') }}
+        run: echo "HFSUM step=all hash=${H3:-empty} at=$(date -u +%H:%M:%S)"

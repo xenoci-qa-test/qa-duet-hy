@@ -1,0 +1,28 @@
+name: rerun-chain2
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+  cancel-in-progress: false
+jobs:
+  first:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f rerun2-marker.txt ] && m=$(cat rerun2-marker.txt)
+          echo "${{ github.run_id }}-${{ github.run_attempt }}" > rerun2-marker.txt
+          echo "RR2SUM job=first attempt=${{ github.run_attempt }} marker_before=$m"
+          [ "${{ github.run_attempt }}" != "1" ]
+  second:
+    needs: first
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f rerun2-marker.txt ] && m=$(cat rerun2-marker.txt)
+          echo "RR2SUM job=second attempt=${{ github.run_attempt }} marker_seen=$m"
+          if [ "$m" != "${{ github.run_id }}-${{ github.run_attempt }}" ]; then
+            echo "::error::second did not see first marker (got $m)"
+            exit 7
+          fi

@@ -1,0 +1,31 @@
+name: node-split
+on:
+  workflow_dispatch:
+jobs:
+  deps:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          mkdir -p nodesplit; cd nodesplit
+          had=no; [ -d node_modules/jest-junit ] && had=yes
+          if [ ! -f package.json ]; then npm init -y > /dev/null; fi
+          t0=$(date +%s); irc=0
+          if [ "$had" = no ]; then npm install --no-audit --no-fund jest jest-junit > install.log 2>&1 || irc=$?; fi
+          echo "NSSUM job=deps had_modules=$had install_rc=$irc install_s=$(( $(date +%s) - t0 ))"
+          exit $irc
+  test:
+    needs: deps
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          cd nodesplit
+          have=no; [ -d node_modules/jest-junit ] && have=yes
+          cat > sum.test.js <<'EOS'
+          test('adds', () => { expect(1 + 2).toBe(3); });
+          test('fails on purpose', () => { expect(2 + 2).toBe(5); });
+          EOS
+          trc=0; JEST_JUNIT_OUTPUT_NAME=junit.xml npx jest --ci --reporters=default --reporters=jest-junit > jest.log 2>&1 || trc=$?
+          echo "NSSUM job=test have_modules=$have jest_rc=$trc"
+          exit $trc

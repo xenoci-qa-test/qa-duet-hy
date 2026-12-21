@@ -9,16 +9,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          kb() { if [ -e "$1" ]; then du -sk "$1/" 2>/dev/null | cut -f1; else echo none; fi; }
-          ws=$(kb "$GITHUB_WORKSPACE")
-          dd=$(kb "$HOME/Library/Developer/Xcode/DerivedData")
-          pods=$(kb "$HOME/Library/Caches/CocoaPods")
-          spm=$(kb "$HOME/Library/Caches/org.swift.swiftpm")
-          echo "DUSUM v2 workspace_kb=$ws deriveddata_kb=$dd cocoapods_kb=$pods swiftpm_kb=$spm"
           mp=$(df -k "$GITHUB_WORKSPACE/" | tail -n 1 | awk '{print $NF}')
-          set -- $(df -k "$GITHUB_WORKSPACE/" | tail -n 1 | awk '{print $2, $3, $4}')
-          echo "DUSUM v2 fs_total_kb=$1 fs_used_kb=$2 fs_avail_kb=$3"
-          for e in "$mp"/* "$mp"/.[!.]*; do
-            [ -e "$e" ] || continue
-            echo "DUSUM v2 top=$(basename "$e") kb=$(du -sk "$e" 2>/dev/null | cut -f1)"
+          echo "DUSUM v3 home_kb=$(du -sk "$mp/home" 2>/dev/null | cut -f1)"
+          du -k -d 4 "$mp/home" 2>/dev/null | sort -rn | head -n 20 | while read -r k p; do
+            echo "DUSUM v3 kb=$k path=${p#"$mp"/}"
           done
+          n=$(find "$mp/home" -type f -mtime +2 2>/dev/null | wc -l | tr -d ' ')
+          old=$(find "$mp/home" -type f -mtime +2 -exec du -k {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          echo "DUSUM v3 files_older_than_2d=$n kb=$old"

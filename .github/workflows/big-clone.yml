@@ -1,0 +1,20 @@
+name: big-clone
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          d="$RUNNER_TEMP/bigclone"
+          rm -rf "$d"; mkdir -p "$d"; cd "$d"
+          rw=$(git config --global --get-regexp '^url\.' 2>/dev/null | wc -l | tr -d ' ')
+          t0=$(date +%s); r1=0; git clone --quiet https://github.com/apple/swift-nio full > c1.log 2>&1 || r1=$?; t1=$(date +%s)
+          r2=0; git clone --quiet --depth 1 https://github.com/apple/swift-nio shallow > c2.log 2>&1 || r2=$?; t2=$(date +%s)
+          fsz=$(du -sm full 2>/dev/null | cut -f1); ssz=$(du -sm shallow 2>/dev/null | cut -f1)
+          fc=$(git -C full rev-list --count HEAD 2>/dev/null || echo none)
+          alt=no; [ -s full/.git/objects/info/alternates ] && alt=yes
+          echo "BCSUM url_rewrites=$rw full_rc=$r1 full_s=$(( t1 - t0 )) full_mb=$fsz commits=$fc alternates=$alt shallow_rc=$r2 shallow_s=$(( t2 - t1 )) shallow_mb=$ssz mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
+          tail -n 2 c1.log; tail -n 2 c2.log
+          if [ "$r1" != 0 ] || [ "$r2" != 0 ]; then exit 1; fi

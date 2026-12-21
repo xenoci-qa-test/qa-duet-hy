@@ -1,0 +1,27 @@
+name: disk-usage
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+jobs:
+  du:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          kb() { if [ -e "$1" ]; then du -sk "$1" 2>/dev/null | cut -f1; else echo none; fi; }
+          ws=$(kb "$GITHUB_WORKSPACE")
+          wsparent=$(kb "$(dirname "$GITHUB_WORKSPACE")")
+          dd=$(kb "$HOME/Library/Developer/Xcode/DerivedData")
+          pods=$(kb "$HOME/Library/Caches/CocoaPods")
+          spm=$(kb "$HOME/Library/Caches/org.swift.swiftpm")
+          npm=$(kb "$HOME/.npm")
+          echo "DUSUM workspace_kb=$ws work_parent_kb=$wsparent deriveddata_kb=$dd cocoapods_kb=$pods swiftpm_kb=$spm npm_kb=$npm"
+          set -- $(df -k "$GITHUB_WORKSPACE" | tail -n 1 | awk '{print $2, $3, $4}')
+          echo "DUSUM ws_fs_total_kb=$1 ws_fs_used_kb=$2 ws_fs_avail_kb=$3"
+          if [ -d "$HOME/Library/Developer/Xcode/DerivedData" ]; then
+            for d in "$HOME/Library/Developer/Xcode/DerivedData"/*; do
+              [ -e "$d" ] || continue
+              echo "DUSUM dd_entry=$(basename "$d") kb=$(du -sk "$d" 2>/dev/null | cut -f1)"
+            done
+          fi

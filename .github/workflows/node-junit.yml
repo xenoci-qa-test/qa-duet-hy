@@ -1,0 +1,25 @@
+name: node-junit
+on:
+  workflow_dispatch:
+jobs:
+  j:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          mkdir -p nodejunit; cd nodejunit
+          had=no; [ -d node_modules/jest-junit ] && had=yes
+          if [ ! -f package.json ]; then npm init -y > /dev/null; fi
+          t0=$(date +%s); irc=0
+          if [ "$had" = no ]; then npm install --no-audit --no-fund jest jest-junit > install.log 2>&1 || irc=$?; fi
+          t1=$(date +%s)
+          cat > sum.test.js <<'EOS'
+          test('adds', () => { expect(1 + 2).toBe(3); });
+          test('fails on purpose', () => { expect(2 + 2).toBe(5); });
+          EOS
+          trc=0; JEST_JUNIT_OUTPUT_NAME=junit.xml npx jest --ci --reporters=default --reporters=jest-junit > jest.log 2>&1 || trc=$?
+          tests=$(grep -o 'tests="[0-9]*"' junit.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
+          fails=$(grep -o 'failures="[0-9]*"' junit.xml 2>/dev/null | head -n 1 | tr -dc '0-9')
+          echo "NJSUM had_modules=$had install_rc=$irc install_s=$(( t1 - t0 )) jest_rc=$trc junit_tests=${tests:-none} junit_failures=${fails:-none}"
+          grep -m 2 -E 'Expected|Received' jest.log || true
+          exit $trc

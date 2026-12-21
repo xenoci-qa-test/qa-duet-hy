@@ -1,0 +1,36 @@
+name: xc-fail2
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          d="$RUNNER_TEMP/xcfail"; rm -rf "$RUNNER_TEMP/xcfail.xcresult"
+          rm -rf "$d"; mkdir -p "$d/Sources/Mul" "$d/Tests/MulTests"
+          cat > "$d/Package.swift" <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Mul", platforms: [.iOS(.v17)], targets: [.target(name: "Mul"), .testTarget(name: "MulTests", dependencies: ["Mul"])])
+          EOS
+          cat > "$d/Sources/Mul/Mul.swift" <<'EOS'
+          public enum Mul { public static func times(_ a: Int, _ b: Int) -> Int { a * b } }
+          EOS
+          cat > "$d/Tests/MulTests/MulTests.swift" <<'EOS'
+          import XCTest
+          @testable import Mul
+          final class MulTests: XCTestCase {
+              func testTimesPasses() { XCTAssertEqual(Mul.times(6, 7), 42) }
+              func testTimesFailsOnPurpose() { XCTAssertEqual(Mul.times(2, 2), 5, "deliberate failure") }
+          }
+          EOS
+          cd "$d"
+          udid=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          sch=Mul
+          if xcodebuild -list 2>/dev/null | grep -q 'Mul-Package'; then sch=Mul-Package; fi
+          trc=0; xcodebuild test -scheme "$sch" -destination "id=$udid" -resultBundlePath "$RUNNER_TEMP/xcfail.xcresult" > xt.log 2>&1 || trc=$?
+          ex=$(grep -E 'Executed [0-9]+ test' xt.log | tail -n 1)
+          echo "XF2SUM test_rc=$trc result=[$ex]"
+          grep -E 'error: .*deliberate failure' xt.log | head -n 2
+          exit $trc

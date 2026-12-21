@@ -1,0 +1,24 @@
+name: big-sticky
+on:
+  workflow_dispatch:
+jobs:
+  s:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          mkdir -p big
+          had=no; [ -d big/swift/.git ] && had=yes
+          t0=$(date +%s); rc=0
+          if [ "$had" = yes ]; then
+            git -C big/swift fetch --quiet --depth 1 origin main > bs.log 2>&1 || rc=$?
+            git -C big/swift reset --quiet --hard FETCH_HEAD >> bs.log 2>&1 || rc=$?
+          else
+            git clone --quiet --depth 1 https://github.com/apple/swift big/swift > bs.log 2>&1 || rc=$?
+          fi
+          t1=$(date +%s)
+          mb=$(du -sm big/swift 2>/dev/null | cut -f1)
+          files=$(git -C big/swift ls-files 2>/dev/null | wc -l | tr -d ' ')
+          echo "BSSUM had=$had rc=$rc secs=$(( t1 - t0 )) mb=$mb files=$files mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
+          tail -n 2 bs.log
+          if [ "$rc" != 0 ]; then exit 1; fi

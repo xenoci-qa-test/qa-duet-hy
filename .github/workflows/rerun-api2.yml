@@ -22,3 +22,4 @@ jobs:
             "$api/runs/$target/rerun-failed-jobs")
           echo "RR2SUM target=$target rerun_http=$code at=$(date -u +%H:%M:%S)"
           head -c 300 rr.json; echo
+          if [ "$code" != 201 ]; then echo "::error::rerun request refused (http $code)"; exit 4; fi

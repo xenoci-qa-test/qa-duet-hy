@@ -1,0 +1,16 @@
+name: cap-wait
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [ca, cb, cc, cd, ce, cf, cg, ch]
+    steps:
+      - run: |
+          echo "CWSUM job=${{ matrix.name }} start=$(date -u +%H:%M:%S)"
+          sleep 40
+          echo "CWSUM job=${{ matrix.name }} end=$(date -u +%H:%M:%S)"

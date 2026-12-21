@@ -1,0 +1,30 @@
+name: need-lock3
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f nl3-marker.txt ] && m=$(cat nl3-marker.txt)
+          echo "NLSUM wf=3 job=qa start=$(date -u +%H:%M:%S) marker_before=$m"
+          sleep 30
+          echo "qa-${{ github.run_id }}" > nl3-marker.txt
+          echo "NLSUM wf=3 job=qa wrote=$(date -u +%H:%M:%S)"
+  qb:
+    needs: qa
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          m=no; [ -f nl3-marker.txt ] && m=$(cat nl3-marker.txt)
+          echo "NLSUM wf=3 job=qb start=$(date -u +%H:%M:%S) marker_before=$m"
+          if [ "$m" != "qa-${{ github.run_id }}" ]; then
+            echo "::error::qb did not see qa marker (got $m)"
+            exit 7
+          fi
+          echo "NLSUM wf=3 job=qb saw_qa=yes"

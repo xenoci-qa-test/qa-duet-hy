@@ -1,0 +1,24 @@
+name: rerun-api2
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  r:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          api="https://api.github.com/repos/${{ github.repository }}/actions"
+          target=$(curl -s -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
+            "$api/workflows/rerun-chain2.yml/runs?per_page=1" | python3 -c 'import json,sys; r=json.load(sys.stdin)["workflow_runs"]; print(r[0]["id"] if r else "none")')
+          if [ "$target" = none ]; then echo "::error::no rerun-chain2 run found"; exit 3; fi
+          code=$(curl -s -o rr.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
+            "$api/runs/$target/rerun-failed-jobs")
+          echo "RR2SUM target=$target rerun_http=$code at=$(date -u +%H:%M:%S)"
+          head -c 300 rr.json; echo

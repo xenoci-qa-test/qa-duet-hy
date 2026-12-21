@@ -1,0 +1,45 @@
+name: clean-build
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+jobs:
+  clean:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: remove .build then build
+        run: |
+          mp=$(df -k "$GITHUB_WORKSPACE/" | tail -n 1 | awk '{print $NF}')
+          sc="$mp/home/swiftpm-scratch"
+          before=$(ls "$sc" | wc -l | tr -d ' ')
+          old=none
+          if [ -L mtpkg/.build ]; then old=$(basename "$(readlink mtpkg/.build)"); fi
+          rm -rf mtpkg/.build
+          s=$(date +%s)
+          rc=0
+          swift build --package-path mtpkg > /tmp/cb.log 2>&1 || rc=$?
+          e=$(( $(date +%s) - s ))
+          new=none
+          state=none
+          if [ -L mtpkg/.build ]; then state=link; new=$(basename "$(readlink mtpkg/.build)"); elif [ -d mtpkg/.build ]; then state=dir; fi
+          oldkb=gone
+          if [ -d "$sc/$old" ]; then oldkb=$(du -sk "$sc/$old" | cut -f1); fi
+          after=$(ls "$sc" | wc -l | tr -d ' ')
+          echo "CBSUM step=rm old=$old new=$new state=$state build_rc=$rc build_s=$e old_scratch_kb=$oldkb scratch_dirs_before=$before after=$after"
+          tail -n 3 /tmp/cb.log
+          if [ "$rc" != 0 ]; then exit 1; fi
+      - name: swift package clean
+        run: |
+          mp=$(df -k "$GITHUB_WORKSPACE/" | tail -n 1 | awk '{print $NF}')
+          sc="$mp/home/swiftpm-scratch"
+          t=none
+          if [ -L mtpkg/.build ]; then t=$(basename "$(readlink mtpkg/.build)"); fi
+          kb1=none
+          if [ -d "$sc/$t" ]; then kb1=$(du -sk "$sc/$t" | cut -f1); fi
+          rc=0
+          swift package clean --package-path mtpkg > /tmp/cl.log 2>&1 || rc=$?
+          kb2=none
+          if [ -d "$sc/$t" ]; then kb2=$(du -sk "$sc/$t" | cut -f1); fi
+          echo "CBSUM step=clean target=$t clean_rc=$rc kb_before=$kb1 kb_after=$kb2 scratch_dirs=$(ls "$sc" | wc -l | tr -d ' ')"
+          if [ "$rc" != 0 ]; then exit 1; fi

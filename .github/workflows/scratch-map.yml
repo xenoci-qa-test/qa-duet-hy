@@ -1,0 +1,24 @@
+name: scratch-map
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+jobs:
+  map:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          find . -name Package.swift -not -path "*/.build/*" -not -path "*/checkouts/*" 2>/dev/null | head -n 20 | while read -r f; do
+            d=$(dirname "$f")
+            bl=none
+            if [ -L "$d/.build" ]; then bl=link; elif [ -d "$d/.build" ]; then bl=dir; fi
+            echo "SMSUM pkg=$d dotbuild=$bl"
+          done
+          mp=$(df -k "$GITHUB_WORKSPACE/" | tail -n 1 | awk '{print $NF}')
+          for s in "$mp"/home/swiftpm-scratch/*; do
+            [ -d "$s" ] || continue
+            mods=$(ls "$s"/out/*/debug 2>/dev/null | grep '\.build$' | sed 's/\.build$//' | head -n 4 | tr '\n' ',')
+            age=$(( ( $(date +%s) - $(stat -f %m "$s") ) / 3600 ))
+            echo "SMSUM scratch=$(basename "$s") kb=$(du -sk "$s" | cut -f1) age_h=$age modules=${mods:-none}"
+          done

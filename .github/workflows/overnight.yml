@@ -1,0 +1,17 @@
+name: overnight
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          pkg=no; [ -f matbuild/Package.swift ] && pkg=yes
+          nc=no; [ -f nc-marker.txt ] && nc=$(cat nc-marker.txt)
+          jq=no; [ -f jq-marker.txt ] && jq=$(cat jq-marker.txt)
+          echo "ONSUM now=$(date -u +%Y-%m-%dT%H:%M:%S) matbuild=$pkg nc_marker=$nc jq_marker=$jq"
+          if [ "$pkg" = no ] && [ "$nc" = no ] && [ "$jq" = no ]; then
+            echo "::error::repo disk came back empty after the night"
+            exit 5
+          fi

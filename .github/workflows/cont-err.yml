@@ -1,0 +1,44 @@
+name: cont-err
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-repo-disk
+jobs:
+  stepsoft:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir -p ce
+          date -u +%H:%M:%S > ce/stepsoft.txt
+          echo "CESUM job=stepsoft wrote=$(cat ce/stepsoft.txt)"
+      - continue-on-error: true
+        run: |
+          echo "::error::intentional soft step failure"
+          exit 3
+  jobsoft:
+    needs: stepsoft
+    runs-on: xenobox-macos-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir -p ce
+          s=no
+          if [ -f ce/stepsoft.txt ]; then s=$(cat ce/stepsoft.txt); fi
+          date -u +%H:%M:%S > ce/jobsoft.txt
+          echo "CESUM job=jobsoft saw_stepsoft=$s wrote=$(cat ce/jobsoft.txt)"
+          echo "::error::intentional soft job failure"
+          exit 5
+  check:
+    needs: jobsoft
+    if: always()
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          s=no
+          j=no
+          if [ -f ce/stepsoft.txt ]; then s=$(cat ce/stepsoft.txt); fi
+          if [ -f ce/jobsoft.txt ]; then j=$(cat ce/jobsoft.txt); fi
+          echo "CESUM job=check stepsoft=$s jobsoft=$j jobsoft_result=${{ needs.jobsoft.result }}"

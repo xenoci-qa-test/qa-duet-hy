@@ -1,0 +1,13 @@
+name: reuse-caller
+on:
+  workflow_dispatch:
+jobs:
+  call-a:
+    uses: ./.github/workflows/reuse-callee.yml
+    with:
+      who: alpha
+  call-b:
+    needs: call-a
+    uses: ./.github/workflows/reuse-callee.yml
+    with:
+      who: beta

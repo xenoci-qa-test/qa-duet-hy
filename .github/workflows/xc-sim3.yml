@@ -1,0 +1,40 @@
+name: xc-sim3
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [xa, xb, xc]
+    steps:
+      - run: |
+          d="$RUNNER_TEMP/xcsim"
+          rm -rf "$d"; mkdir -p "$d/Sources/Mul" "$d/Tests/MulTests"
+          cat > "$d/Package.swift" <<'EOS'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Mul", platforms: [.iOS(.v17)], targets: [.target(name: "Mul"), .testTarget(name: "MulTests", dependencies: ["Mul"])])
+          EOS
+          cat > "$d/Sources/Mul/Mul.swift" <<'EOS'
+          public enum Mul { public static func times(_ a: Int, _ b: Int) -> Int { a * b } }
+          EOS
+          cat > "$d/Tests/MulTests/MulTests.swift" <<'EOS'
+          import XCTest
+          @testable import Mul
+          final class MulTests: XCTestCase { func testTimes() { XCTAssertEqual(Mul.times(6, 7), 42) } }
+          EOS
+          cd "$d"
+          mem=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+          name=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | sed -E 's/^ *([^(]+) \(.*/\1/')
+          udid=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          sch=Mul
+          if xcodebuild -list 2>/dev/null | grep -q 'Mul-Package'; then sch=Mul-Package; fi
+          t0=$(date +%s); brc=0; xcrun simctl boot "$udid" > boot.log 2>&1 || brc=$?; t1=$(date +%s)
+          trc=0; xcodebuild test -scheme "$sch" -destination "id=$udid" > xt.log 2>&1 || trc=$?; t2=$(date +%s)
+          ex=$(grep -E 'Executed [0-9]+ test' xt.log | tail -n 1)
+          echo "XSSUM job=${{ matrix.name }} mem_gb=$mem sim=[$name] scheme=$sch boot_rc=$brc boot_s=$(( t1 - t0 )) test_rc=$trc test_s=$(( t2 - t1 )) result=[$ex]"
+          tail -n 3 xt.log
+          if [ "$trc" != 0 ]; then exit 1; fi

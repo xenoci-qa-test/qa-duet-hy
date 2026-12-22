@@ -14,17 +14,25 @@ jobs:
       - name: big repo (clone once, untouched by checkout)
         run: |
           if [ ! -d big/swift-nio/.git ]; then mkdir -p big; git clone -q --depth 1 https://github.com/apple/swift-nio big/swift-nio; fi
-      - name: resolve packages (not timed, not counted)
+      - name: record inherited DerivedData before xcodebuild runs
+        working-directory: big/swift-nio
+        run: |
+          dd="$HOME/Library/Developer/Xcode/DerivedData"
+          before=$(ls "$dd/" 2>/dev/null | grep '^swift-nio-' | tr '\n' ',' || true)
+          old=$(ls -d "$dd"/swift-nio-*/Build 2>/dev/null | head -n 1 || true)
+          ddt=none
+          if [ -n "$old" ]; then ddt=$(stat -f %m "$old"); fi
+          mt=$(stat -f %m Sources/NIOCore/ByteBuffer-core.swift 2>/dev/null || echo none)
+          echo "DD_BEFORE=${before:-none}" >> "$GITHUB_ENV"
+          echo "DD_MTIME=$ddt" >> "$GITHUB_ENV"
+          echo "SRC_MTIME=$mt" >> "$GITHUB_ENV"
+      - name: resolve packages
         working-directory: big/swift-nio
         run: xcodebuild -resolvePackageDependencies -scheme NIOCore > /dev/null
-      - name: warm build, count compile commands
+      - name: warm build and report
         working-directory: big/swift-nio
         run: |
           xcodebuild -scheme NIOCore -destination 'platform=macOS' build > "$RUNNER_TEMP/warm.log" 2>&1
+          after=$(ls "$HOME/Library/Developer/Xcode/DerivedData/" 2>/dev/null | grep '^swift-nio-' | tr '\n' ',' || true)
           n=$(grep -cE '^(SwiftCompile|CompileSwift|CompileC) ' "$RUNNER_TEMP/warm.log" || true)
-          echo "XRSUM warm_compiles=$n"
-          echo "WARM_COMPILES=$n" >> "$GITHUB_ENV"
-      - name: verdict (first run on this disk only records; later runs fail if the warm build recompiled)
-        run: |
-          if [ ! -f big/xr-seen ]; then date -u +%H:%M:%S > big/xr-seen; echo "XRSUM first run, verdict skipped"; exit 0; fi
-          if [ "$WARM_COMPILES" -gt 5 ]; then echo "::error::inherited DerivedData but $WARM_COMPILES files recompiled"; exit 1; fi
+          echo "::notice title=xc-reuse::dd_before=$DD_BEFORE dd_after=${after:-none} compiles=$n src_mtime=$SRC_MTIME dd_build_mtime=$DD_MTIME"

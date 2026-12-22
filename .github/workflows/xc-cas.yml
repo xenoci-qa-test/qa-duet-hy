@@ -1,0 +1,37 @@
+name: xc-cas
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-xc-cas
+jobs:
+  xc:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: big repo (clone once, untouched by checkout)
+        run: |
+          if [ ! -d big/swift-nio/.git ]; then mkdir -p big; git clone -q --depth 1 https://github.com/apple/swift-nio big/swift-nio; fi
+      - name: build with Xcode compilation caching kept in the workspace
+        working-directory: big/swift-nio
+        run: |
+          dd="$GITHUB_WORKSPACE/.xc-dd"
+          cas="$GITHUB_WORKSPACE/.xc-cas"
+          had=no
+          if [ -d "$cas" ]; then had=yes; fi
+          xcode=$(xcodebuild -version | tr '\n' ' ' | awk '{print $2 "_" $5}')
+          real=$(cd "$GITHUB_WORKSPACE" && pwd -P | shasum | cut -c1-8)
+          prev=$(cat "$GITHUB_WORKSPACE/.xc-real" 2>/dev/null || echo none)
+          printf '%s' "$real" > "$GITHUB_WORKSPACE/.xc-real"
+          start=$(date +%s)
+          rc=0
+          xcodebuild -scheme NIOCore -destination 'platform=macOS' -derivedDataPath "$dd" COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES COMPILATION_CACHE_CAS_PATH="$cas" build > "$RUNNER_TEMP/b.log" 2>&1 || rc=$?
+          secs=$(( $(date +%s) - start ))
+          n=$(grep -cE '^(SwiftCompile|CompileSwift|CompileC) ' "$RUNNER_TEMP/b.log" || true)
+          hits=$(grep -ci 'cache hit' "$RUNNER_TEMP/b.log" || true)
+          misses=$(grep -ci 'cache miss' "$RUNNER_TEMP/b.log" || true)
+          caskb=$(du -sk "$cas/" 2>/dev/null | cut -f1)
+          echo "::notice title=xc-cas::xcode=$xcode had_cas=$had real_hash=$real prev_real_hash=$prev compiles=$n hits=$hits misses=$misses cas_kb=${caskb:-0} secs=$secs rc=$rc"
+          if [ "$rc" != 0 ]; then tail -n 20 "$RUNNER_TEMP/b.log"; exit 1; fi

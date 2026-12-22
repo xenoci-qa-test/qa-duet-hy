@@ -1,0 +1,14 @@
+name: bill-probe
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-bill-probe
+jobs:
+  probe:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "BPSUM start=$(date -u +%H:%M:%S)"
+          sleep 90
+          echo "BPSUM end=$(date -u +%H:%M:%S)"

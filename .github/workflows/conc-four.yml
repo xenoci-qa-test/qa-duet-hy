@@ -1,0 +1,17 @@
+name: conc-four
+on:
+  workflow_dispatch:
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [a, b, c, d]
+    steps:
+      - run: |
+          echo "C4SUM leg=${{ matrix.n }} start=$(date -u +%H:%M:%S)"
+          sleep 30
+          if [ "${{ matrix.n }}" = "d" ]; then echo "::error::leg d fails on purpose"; exit 3; fi
+          echo "C4SUM leg=${{ matrix.n }} end=$(date -u +%H:%M:%S)"

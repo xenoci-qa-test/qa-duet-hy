@@ -1,0 +1,32 @@
+name: xc-dd
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-xc-dd
+jobs:
+  xc:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: big repo (clone once, untouched by checkout)
+        run: |
+          if [ ! -d big/swift-nio/.git ]; then mkdir -p big; git clone -q --depth 1 https://github.com/apple/swift-nio big/swift-nio; fi
+      - name: build with a fixed DerivedData folder inside the workspace
+        working-directory: big/swift-nio
+        run: |
+          dd="$GITHUB_WORKSPACE/.xc-dd"
+          had=no
+          if [ -d "$dd/Build" ]; then had=yes; fi
+          ws=$(printf '%s' "$GITHUB_WORKSPACE" | shasum | cut -c1-8)
+          prev=$(cat "$GITHUB_WORKSPACE/.xc-ws" 2>/dev/null || echo none)
+          printf '%s' "$ws" > "$GITHUB_WORKSPACE/.xc-ws"
+          start=$(date +%s)
+          rc=0
+          xcodebuild -scheme NIOCore -destination 'platform=macOS' -derivedDataPath "$dd" build > "$RUNNER_TEMP/b.log" 2>&1 || rc=$?
+          secs=$(( $(date +%s) - start ))
+          n=$(grep -cE '^(SwiftCompile|CompileSwift|CompileC) ' "$RUNNER_TEMP/b.log" || true)
+          echo "::notice title=xc-dd::had_dd=$had ws_hash=$ws prev_ws_hash=$prev compiles=$n secs=$secs rc=$rc"
+          if [ "$rc" != 0 ]; then tail -n 20 "$RUNNER_TEMP/b.log"; exit 1; fi

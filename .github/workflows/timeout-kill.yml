@@ -1,0 +1,15 @@
+name: timeout-kill
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-timeout-kill
+jobs:
+  slow:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 1
+    steps:
+      - name: run past the 1-minute timeout
+        run: |
+          echo "::notice title=timeout-kill::start $(date -u +%H:%M:%S)"
+          sleep 150
+          echo "::notice title=timeout-kill::should not reach here"

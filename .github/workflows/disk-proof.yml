@@ -1,0 +1,24 @@
+name: disk-proof
+on:
+  workflow_dispatch:
+    inputs:
+      expect:
+        description: Run id of the job whose file has to be on the disk
+        default: ""
+jobs:
+  proof:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          EXPECT: ${{ inputs.expect }}
+        run: |
+          set -euo pipefail
+          for d in "$HOME/Library/Developer/Xcode/DerivedData" "$HOME/Library/Caches/org.swift.swiftpm"; do
+            f="$d/disk-proof-56/run"
+            found=$(cat "$f" 2>/dev/null || echo none)
+            echo "DISK_PROOF run=$GITHUB_RUN_ID expect=${EXPECT:-none} found=$found dir=${d##*/}"
+            [ "$found" = "${EXPECT:-none}" ]
+            mkdir -p "${f%/*}"
+            echo "$GITHUB_RUN_ID" > "$f"
+          done

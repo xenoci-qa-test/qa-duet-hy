@@ -1,0 +1,24 @@
+name: conc-six
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-conc-six
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [l1, l2, l3, l4, l5, l6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: overlap probe and shared disk marker
+        run: |
+          seen=$(ls -a | grep '^\.leg-' | tr '\n' ',' || true)
+          echo "::notice title=conc-six::leg=${{ matrix.name }} start=$(date -u +%H:%M:%S) seen=${seen:-none}"
+          printf '%s' "${{ matrix.name }}" > ".leg-${{ matrix.name }}"
+          sleep 30
+          echo "::notice title=conc-six::leg=${{ matrix.name }} end=$(date -u +%H:%M:%S)"

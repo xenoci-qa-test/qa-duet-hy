@@ -1,0 +1,29 @@
+name: multi-check
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-multi
+jobs:
+  all:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: unit test
+        run: |
+          s=$(date +%s)
+          swift test --package-path macos-swift
+          echo "MCSUM step=test s=$(( $(date +%s) - s ))"
+      - name: big repo (clone once, reuse on later runs)
+        run: |
+          s=$(date +%s)
+          had=no
+          if [ -d big/swift-nio/.git ]; then had=yes; else mkdir -p big; git clone -q --depth 1 https://github.com/apple/swift-nio big/swift-nio; fi
+          echo "MCSUM step=clone had=$had s=$(( $(date +%s) - s ))"
+      - name: build NIOCore (incremental on later runs)
+        run: |
+          s=$(date +%s)
+          swift build --package-path big/swift-nio --target NIOCore
+          echo "MCSUM step=build s=$(( $(date +%s) - s ))"

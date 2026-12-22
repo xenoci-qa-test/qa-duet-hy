@@ -1,0 +1,23 @@
+name: ff-queue
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-ff-queue
+jobs:
+  leg:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        name: [a, b, c]
+    steps:
+      - name: leg a fails fast, b and c sleep
+        run: |
+          echo "::notice title=ff-queue::leg=${{ matrix.name }} start $(date -u +%H:%M:%S)"
+          if [ "${{ matrix.name }}" = "a" ]; then
+            echo "::error title=ff-queue::planned failure in leg a"
+            exit 1
+          fi
+          sleep 20
+          echo "::notice title=ff-queue::leg=${{ matrix.name }} end $(date -u +%H:%M:%S)"

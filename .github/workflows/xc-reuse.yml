@@ -1,0 +1,37 @@
+name: xc-reuse
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-xc-reuse
+jobs:
+  xc:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: big repo (clone once, reuse on later runs)
+        run: |
+          if [ ! -d big/swift-nio/.git ]; then mkdir -p big; git clone -q --depth 1 https://github.com/apple/swift-nio big/swift-nio; fi
+      - name: warm build (default DerivedData, inherited)
+        working-directory: big/swift-nio
+        run: |
+          s=$(date +%s)
+          xcodebuild -quiet -scheme NIOCore -destination 'platform=macOS' build
+          e=$(( $(date +%s) - s ))
+          echo "XRSUM step=warm s=$e"
+          echo "WARM_S=$e" >> "$GITHUB_ENV"
+      - name: cold build (fresh DerivedData)
+        working-directory: big/swift-nio
+        run: |
+          s=$(date +%s)
+          xcodebuild -quiet -scheme NIOCore -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/cold-dd" build
+          e=$(( $(date +%s) - s ))
+          echo "XRSUM step=cold s=$e"
+          echo "COLD_S=$e" >> "$GITHUB_ENV"
+      - name: verdict (first run only records; later runs fail if warm was not faster)
+        run: |
+          echo "XRSUM warm=$WARM_S cold=$COLD_S"
+          if [ ! -f big/xr-seen ]; then touch big/xr-seen; echo "XRSUM first run on this disk, verdict skipped"; exit 0; fi
+          if [ $(( WARM_S * 2 )) -gt "$COLD_S" ]; then echo "::error::warm ${WARM_S}s, cold ${COLD_S}s"; exit 1; fi

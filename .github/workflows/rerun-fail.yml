@@ -1,0 +1,22 @@
+name: rerun-fail
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-rerun-fail
+jobs:
+  flaky:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: fail on the first attempt only
+        run: |
+          prev=$(cat .rf-mark 2>/dev/null || echo none)
+          printf 'attempt=%s' "$GITHUB_RUN_ATTEMPT" > .rf-mark
+          echo "::notice title=rerun-fail::attempt=$GITHUB_RUN_ATTEMPT prev_mark=$prev"
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            echo "::error title=rerun-fail::planned failure on attempt 1 (exit 3)"
+            exit 3
+          fi

@@ -1,0 +1,27 @@
+name: real-path
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-real-path
+jobs:
+  where:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: compare workspace path and file identity with the previous run
+        run: |
+          h() { printf '%s' "$1" | shasum | cut -c1-8; }
+          ws=$(h "$GITHUB_WORKSPACE")
+          real=$(h "$(cd "$GITHUB_WORKSPACE" && pwd -P)")
+          link=no
+          if [ -L "$GITHUB_WORKSPACE" ]; then link=yes; fi
+          prev=$(cat .rp-last 2>/dev/null || echo none)
+          printf '%s' "$real" > .rp-last
+          if [ ! -f .rp-probe ]; then echo probe > .rp-probe; fi
+          id=$(stat -f '%d:%i:%m' .rp-probe)
+          prev_id=$(cat .rp-id 2>/dev/null || echo none)
+          printf '%s' "$id" > .rp-id
+          echo "::notice title=real-path::attempt=$GITHUB_RUN_ATTEMPT ws_hash=$ws real_hash=$real prev_real_hash=$prev ws_is_link=$link dev_inode_mtime=$id prev_dev_inode_mtime=$prev_id"

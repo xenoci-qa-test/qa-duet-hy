@@ -1,0 +1,17 @@
+name: cancel-b
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-cancel
+  cancel-in-progress: true
+jobs:
+  work:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir -p cx
+          date -u +%H:%M:%S > cx/b.txt
+          echo "CXSUM wf=cancel-b start=$(date -u +%H:%M:%S)"
+          sleep 90
+          echo "CXSUM wf=cancel-b end=$(date -u +%H:%M:%S)"

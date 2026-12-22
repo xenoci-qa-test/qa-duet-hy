@@ -1,0 +1,35 @@
+name: xc-ign
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-xc-ign
+jobs:
+  xc:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: big repo (clone once, untouched by checkout)
+        run: |
+          if [ ! -d big/swift-nio/.git ]; then mkdir -p big; git clone -q --depth 1 https://github.com/apple/swift-nio big/swift-nio; fi
+      - name: build with device and inode changes ignored
+        working-directory: big/swift-nio
+        run: |
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          setting=$(defaults read com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges 2>/dev/null || echo unset)
+          dd="$GITHUB_WORKSPACE/.xc-dd"
+          had=no
+          if [ -d "$dd/Build" ]; then had=yes; fi
+          real=$(cd "$GITHUB_WORKSPACE" && pwd -P | shasum | cut -c1-8)
+          prev=$(cat "$GITHUB_WORKSPACE/.xc-real" 2>/dev/null || echo none)
+          printf '%s' "$real" > "$GITHUB_WORKSPACE/.xc-real"
+          dev=$(stat -f %d "$GITHUB_WORKSPACE/")
+          start=$(date +%s)
+          rc=0
+          xcodebuild -scheme NIOCore -destination 'platform=macOS' -derivedDataPath "$dd" build > "$RUNNER_TEMP/b.log" 2>&1 || rc=$?
+          secs=$(( $(date +%s) - start ))
+          n=$(grep -cE '^(SwiftCompile|CompileSwift|CompileC) ' "$RUNNER_TEMP/b.log" || true)
+          echo "::notice title=xc-ign::setting=$setting had_dd=$had real_hash=$real prev_real_hash=$prev dev=$dev compiles=$n secs=$secs rc=$rc"
+          if [ "$rc" != 0 ]; then tail -n 20 "$RUNNER_TEMP/b.log"; exit 1; fi

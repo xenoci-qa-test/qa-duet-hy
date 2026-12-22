@@ -1,0 +1,22 @@
+name: fresh-test
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-fresh-test
+jobs:
+  test:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          disk=no
+          if [ -d "$HOME/Library/Developer/Xcode/DerivedData" ] && [ -L "$HOME/Library/Developer/Xcode/DerivedData" ]; then disk=link; fi
+          echo "FTSUM ws_files=$(find . -type f -not -path './.git/*' | wc -l | tr -d ' ') dd=$disk"
+          s=$(date +%s)
+          rc=0
+          swift test --package-path macos-swift > /tmp/ft.log 2>&1 || rc=$?
+          e=$(( $(date +%s) - s ))
+          echo "FTSUM test_rc=$rc test_s=$e last=$(tail -n 1 /tmp/ft.log)"
+          tail -n 8 /tmp/ft.log
+          if [ "$rc" != 0 ]; then exit 1; fi

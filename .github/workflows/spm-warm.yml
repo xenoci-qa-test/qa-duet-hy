@@ -1,0 +1,37 @@
+name: spm-warm
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-spm-warm
+jobs:
+  build:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: build swift-argument-parser twice (inherited, then warm in the same job)
+        run: |
+          real_hash=$(pwd -P | shasum | cut -c1-8)
+          ncpu=$(sysctl -n hw.ncpu)
+          if [ -d sap/.git ]; then
+            state=reused
+          else
+            state=fresh
+            git clone --depth 1 --no-tags https://github.com/apple/swift-argument-parser.git sap
+          fi
+          t=$(date +%s); rc1=0
+          (cd sap && swift build) > b1.log 2>&1 || rc1=$?
+          s1=$(( $(date +%s) - t ))
+          t=$(date +%s); rc2=0
+          (cd sap && swift build) > b2.log 2>&1 || rc2=$?
+          s2=$(( $(date +%s) - t ))
+          w1=$(grep -c 'warning:' b1.log || true)
+          w2=$(grep -c 'warning:' b2.log || true)
+          d1=$(grep -o 'Build complete! ([^)]*)' b1.log | tail -1 || true)
+          d2=$(grep -o 'Build complete! ([^)]*)' b2.log | tail -1 || true)
+          echo "::notice title=spm-warm::state=$state real_hash=$real_hash ncpu=$ncpu"
+          echo "::notice title=spm-warm::first rc=$rc1 secs=$s1 warnings=$w1 $d1"
+          echo "::notice title=spm-warm::second rc=$rc2 secs=$s2 warnings=$w2 $d2"
+          [ $rc1 -eq 0 ] && [ $rc2 -eq 0 ]

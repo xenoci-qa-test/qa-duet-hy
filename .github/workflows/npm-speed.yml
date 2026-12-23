@@ -1,0 +1,28 @@
+name: npm-speed
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-npm-speed
+jobs:
+  npm:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: npm install timing and which registry is used (host type only)
+        run: |
+          mkdir -p np && cd np
+          reg=$(npm config get registry 2>/dev/null || echo "?")
+          case "$reg" in *registry.npmjs.org*) regkind=npmjs ;; *) regkind=other ;; esac
+          echo '{"name":"qa-npm-speed","version":"1.0.0","private":true}' > package.json
+          t=$(date +%s); rc=0
+          npm install --no-audit --no-fund --loglevel=error typescript@5 react@19 react-dom@19 express@4 > i.log 2>&1 || rc=$?
+          s=$(( $(date +%s) - t ))
+          n=$(ls node_modules 2>/dev/null | wc -l | tr -d ' ')
+          mb=$(du -sm node_modules 2>/dev/null | cut -f1)
+          t=$(date +%s); rc2=0
+          curl -s -o /dev/null -w '%{http_code} %{size_download}' https://registry.npmjs.org/typescript/-/typescript-5.6.3.tgz > c.txt 2>&1 || rc2=$?
+          s2=$(( $(date +%s) - t ))
+          echo "::notice title=npm-speed::node=$(node --version) npm=$(npm --version) registry=$regkind install_rc=$rc install_secs=$s packages=$n size_mb=$mb"
+          echo "::notice title=npm-speed::direct_tgz rc=$rc2 secs=$s2 result=$(cat c.txt)"
+          tail -5 i.log
+          [ $rc -eq 0 ]

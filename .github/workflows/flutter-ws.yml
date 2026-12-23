@@ -1,0 +1,38 @@
+name: flutter-ws
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-flutter-ws
+jobs:
+  ios-sim:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Flutter SDK kept in the workspace (reuse if present)
+        run: |
+          case "$(command -v git)" in *homebrew*) img=homebrew-git ;; /usr/bin/*) img=apple-git ;; *) img=other ;; esac
+          t=$(date +%s)
+          if [ -x .flutter-sdk/bin/flutter ]; then
+            state=reused
+          else
+            state=fresh
+            git clone --depth 1 -b stable https://github.com/flutter/flutter.git .flutter-sdk > clone.log 2>&1
+          fi
+          export PATH="$PWD/.flutter-sdk/bin:$PATH"
+          flutter --disable-analytics > /dev/null 2>&1 || true
+          flutter precache --ios > pre.log 2>&1
+          echo "$PWD/.flutter-sdk/bin" >> "$GITHUB_PATH"
+          echo "::notice title=flutter-ws::image=$img ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 )) state=$state setup_secs=$(( $(date +%s) - t )) flutter=$(flutter --version 2>/dev/null | head -1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
+      - name: create (once) and build the app for the iOS simulator
+        run: |
+          start=$(date +%s)
+          rc=0
+          [ -d app ] || flutter create --platforms=ios --project-name qa_flutter app > create.log 2>&1 || rc=$?
+          [ $rc -eq 0 ] || { tail -20 create.log; exit $rc; }
+          (cd app && flutter build ios --simulator --no-codesign) > build.log 2>&1 || rc=$?
+          tail -6 build.log
+          echo "::notice title=flutter-ws::build_rc=$rc build_secs=$(( $(date +%s) - start ))"
+          exit $rc

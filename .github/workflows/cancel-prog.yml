@@ -1,0 +1,32 @@
+name: cancel-prog
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/cancel-prog.yml
+concurrency:
+  group: qa-duet-cancel-prog
+  cancel-in-progress: true
+jobs:
+  slow:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: write a marker, then wait 120 s
+        run: |
+          prev=$(cat .cp-mark 2>/dev/null || echo none)
+          printf '%s' "$GITHUB_EVENT_NAME-$GITHUB_RUN_ID" > .cp-mark
+          echo "::notice title=cancel-prog::event=$GITHUB_EVENT_NAME prev_mark=$prev start=$(date -u +%H:%M:%S)"
+          i=0
+          while [ $i -lt 24 ]; do
+            sleep 5
+            i=$((i+1))
+            echo "tick $i $(date -u +%H:%M:%S)"
+          done
+          echo "::notice title=cancel-prog::finished event=$GITHUB_EVENT_NAME end=$(date -u +%H:%M:%S)"
+      - name: runs even when cancelled
+        if: always()
+        run: echo "::notice title=cancel-prog::always-step status=${{ job.status }} at=$(date -u +%H:%M:%S)"

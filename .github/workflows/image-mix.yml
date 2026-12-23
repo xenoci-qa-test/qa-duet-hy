@@ -1,20 +1,28 @@
 name: image-mix
 on:
   workflow_dispatch:
+concurrency:
+  group: qa-duet-image-mix
 jobs:
-  i:
+  probe:
     runs-on: xenobox-macos-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        k: [one, two, three, four, five]
+        leg: [m1, m2, m3, m4]
     steps:
-      - run: |
-          cpu=$(sysctl -n machdep.cpu.brand_string)
-          apps=$(ls /Applications | grep -c '^Xcode_')
-          got=""
-          for v in 26.5 27.0; do
-            r=$(DEVELOPER_DIR="/Applications/Xcode_$v.app/Contents/Developer" xcodebuild -version 2>&1 | head -n 1)
-            got="$got asked_$v=[$r]"
-          done
-          echo "IMGSUM k=${{ matrix.k }} cpu=[$cpu] xcode_apps=$apps$got"
+      - name: print what this Mac has (no paths)
+        run: |
+          model=$(sysctl -n hw.model)
+          ncpu=$(sysctl -n hw.ncpu)
+          mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+          osv=$(sw_vers -productVersion)
+          case "$(command -v git)" in *homebrew*) gitp=homebrew ;; /usr/bin/*) gitp=apple ;; *) gitp=other ;; esac
+          gitv=$(git --version | awk '{print $3}')
+          xc_default=$(xcodebuild -version 2>/dev/null | head -1 | awk '{print $2}')
+          xc_list=$(ls -d /Applications/Xcode*.app 2>/dev/null | xargs -n1 basename | tr '\n' ' ')
+          swiftv=$(swift --version 2>/dev/null | head -1 | grep -o 'version [0-9.]*' | head -1)
+          node_v=$(node --version 2>/dev/null || echo none)
+          echo "::notice title=image-mix ${{ matrix.leg }}::model=$model ncpu=$ncpu mem_gb=$mem_gb macos=$osv git=$gitp-$gitv xcode_default=$xc_default swift=$swiftv node=$node_v"
+          echo "::notice title=image-mix ${{ matrix.leg }} xcodes::$xc_list"

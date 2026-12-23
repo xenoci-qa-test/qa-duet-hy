@@ -1,0 +1,29 @@
+name: spm-reuse
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-spm-reuse
+jobs:
+  build:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: build swift-argument-parser (reuse .build if present)
+        run: |
+          if [ -d sap/.git ]; then
+            state=reused
+          else
+            state=fresh
+            git clone --depth 1 --no-tags https://github.com/apple/swift-argument-parser.git sap
+          fi
+          start=$(date +%s)
+          rc=0
+          (cd sap && swift build) > b.log 2>&1 || rc=$?
+          secs=$(( $(date +%s) - start ))
+          done_line=$(grep -o 'Build complete! ([^)]*)' b.log | tail -1 || true)
+          tail -5 b.log
+          echo "::notice title=spm-reuse::state=$state rc=$rc build_secs=$secs $done_line"
+          exit $rc

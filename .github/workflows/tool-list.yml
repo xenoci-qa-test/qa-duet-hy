@@ -1,0 +1,25 @@
+name: tool-list
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-tool-list
+jobs:
+  tools:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: which common CI tools exist and their versions (no paths)
+        run: |
+          case "$(command -v git)" in *homebrew*) img=homebrew-git ;; /usr/bin/*) img=apple-git ;; *) img=other ;; esac
+          line=""
+          for t in flutter dart pod fastlane ruby bundle python3 pip3 java node npm yarn pnpm bun gh brew xcbeautify xcpretty swiftlint swiftformat cmake ninja jq; do
+            if command -v "$t" >/dev/null 2>&1; then
+              v=$("$t" --version 2>/dev/null | head -1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+              [ -n "$v" ] || v=yes
+            else
+              v=none
+            fi
+            line="$line $t=$v"
+          done
+          echo "::notice title=tool-list::image=$img ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
+          echo "::notice title=tool-list tools::$line"

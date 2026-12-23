@@ -34,4 +34,8 @@ jobs:
           echo "::notice title=spm-warm::state=$state real_hash=$real_hash ncpu=$ncpu"
           echo "::notice title=spm-warm::first rc=$rc1 secs=$s1 warnings=$w1 $d1"
           echo "::notice title=spm-warm::second rc=$rc2 secs=$s2 warnings=$w2 $d2"
+          grep 'warning:' b1.log | sed -E 's/^.*warning: //' | sed -E 's#/[^ ]+#<path>#g' | cut -c1-100 \
+            | sort | uniq -c | sort -rn | head -5 | while read -r n msg; do
+              echo "::notice title=spm-warm-warn::first build $n x $msg"
+            done
           [ $rc1 -eq 0 ] && [ $rc2 -eq 0 ]

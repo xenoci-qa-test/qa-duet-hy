@@ -1,0 +1,32 @@
+name: xcode-truth
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-xcode-truth
+jobs:
+  probe:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [x1, x2, x3]
+    steps:
+      - name: real version behind each Xcode name (no paths)
+        run: |
+          ncpu=$(sysctl -n hw.ncpu)
+          mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+          case "$(command -v git)" in *homebrew*) gitp=homebrew ;; /usr/bin/*) gitp=apple ;; *) gitp=other ;; esac
+          out=""
+          for app in /Applications/Xcode*.app; do
+            [ -e "$app" ] || continue
+            name=$(basename "$app" .app)
+            kind=dir
+            if [ -L "$app" ]; then
+              kind="link:$(basename "$(readlink "$app")" .app)"
+            fi
+            ver=$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?")
+            out="$out ${name#Xcode_}=$ver($kind)"
+          done
+          echo "::notice title=xcode-truth ${{ matrix.leg }}::ncpu=$ncpu mem_gb=$mem_gb git=$gitp"
+          echo "::notice title=xcode-truth ${{ matrix.leg }} apps::$out"

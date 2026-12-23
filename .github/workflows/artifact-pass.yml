@@ -1,0 +1,56 @@
+name: artifact-pass
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/artifact-pass.yml
+concurrency:
+  group: qa-duet-artifact-pass
+jobs:
+  make:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    outputs:
+      sum: ${{ steps.mk.outputs.sum }}
+    steps:
+      - name: make a 50 MB random file
+        id: mk
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          dd if=/dev/urandom of=out/blob.bin bs=1m count=50 2>/dev/null
+          sum=$(shasum -a 256 out/blob.bin | cut -d' ' -f1)
+          echo "sum=$sum" >> "$GITHUB_OUTPUT"
+          echo "::notice title=artifact-make::event=$GITHUB_EVENT_NAME bytes=$(stat -f %z out/blob.bin) sum=${sum:0:12} secs=$(( $(date +%s) - start ))"
+      - name: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-blob
+          path: out/blob.bin
+          retention-days: 1
+  use:
+    needs: make
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: download
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-blob
+          path: got
+      - name: compare checksum
+        env:
+          WANT: ${{ needs.make.outputs.sum }}
+        run: |
+          rc=0
+          got=$(shasum -a 256 got/blob.bin | cut -d' ' -f1) || rc=$?
+          same=no
+          [ "$got" = "$WANT" ] && same=yes
+          echo "::notice title=artifact-use::same=$same rc=$rc want=${WANT:0:12} got=${got:0:12}"
+          {
+            echo "### artifact-pass"
+            echo "| event | same | want | got |"
+            echo "|---|---|---|---|"
+            echo "| $GITHUB_EVENT_NAME | $same | ${WANT:0:12} | ${got:0:12} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$same" = yes ]

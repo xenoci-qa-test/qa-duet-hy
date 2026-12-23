@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        leg: [x1, x2, x3]
+        leg: [x1, x2, x3, x4, x5]
     steps:
       - name: real version behind each Xcode name (no paths)
         run: |
@@ -26,7 +26,8 @@ jobs:
               kind="link:$(basename "$(readlink "$app")" .app)"
             fi
             ver=$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?")
-            out="$out ${name#Xcode_}=$ver($kind)"
+            bld=$(defaults read "$app/Contents/version" ProductBuildVersion 2>/dev/null || echo "?")
+            out="$out ${name#Xcode_}=$ver/$bld($kind)"
           done
           echo "::notice title=xcode-truth ${{ matrix.leg }}::ncpu=$ncpu mem_gb=$mem_gb git=$gitp"
           echo "::notice title=xcode-truth ${{ matrix.leg }} apps::$out"

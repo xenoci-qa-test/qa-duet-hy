@@ -1,26 +1,39 @@
 name: cancel-self
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-cancel-self
 permissions:
-  actions: write
   contents: read
+  actions: write
 jobs:
-  long:
+  slow:
     runs-on: xenobox-macos-latest
     timeout-minutes: 10
     steps:
-      - run: |
-          d="$HOME/Library/Developer/Xcode/DerivedData"; mkdir -p "$d"
-          echo "STICKY before=$(cat "$d/qa-marker.txt" 2>/dev/null || echo none)"
-          echo "run=${{ github.run_id }} cancel-self at=$(date -u +%H:%M:%S)" > "$d/qa-marker.txt"; sync
-          for i in $(seq 1 60); do echo "LONG tick=$i at=$(date -u +%H:%M:%S)"; sleep 5; done
-  canceller:
-    runs-on: xenobox-macos-latest
-    timeout-minutes: 5
-    steps:
-      - run: |
-          sleep 45
-          echo "CANCEL at=$(date -u +%H:%M:%S)"
-          curl -sS -o /dev/null -w "CANCEL http=%{http_code}\n" -X POST \
-            -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"
-          sleep 60
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: write a marker, cancel this run after 30 s, keep ticking
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          prev=$(cat .cs-mark 2>/dev/null || echo none)
+          printf '%s' "run-$GITHUB_RUN_ID" > .cs-mark
+          echo "::notice title=cancel-self::prev_mark=$prev start=$(date -u +%H:%M:%S)"
+          i=0
+          while [ $i -lt 24 ]; do
+            sleep 5
+            i=$((i+1))
+            echo "tick $i $(date -u +%H:%M:%S)"
+            if [ $i -eq 6 ]; then
+              code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+                -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" || echo curl_fail)
+              echo "::notice title=cancel-self::cancel_requested http=$code at=$(date -u +%H:%M:%S)"
+            fi
+          done
+          echo "::notice title=cancel-self::not cancelled, finished at=$(date -u +%H:%M:%S)"
+      - name: runs even when cancelled
+        if: always()
+        run: echo "::notice title=cancel-self::always-step status=${{ job.status }} at=$(date -u +%H:%M:%S)"

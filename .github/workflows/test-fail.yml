@@ -20,14 +20,14 @@ jobs:
           ])
           SW
           cat > pkg/Sources/Calc/Calc.swift <<'SW'
-          public func add(_ a: Int, _ b: Int) -> Int { a + b }
+          public func plus(_ a: Int, _ b: Int) -> Int { a + b }
           SW
           cat > pkg/Tests/CalcTests/CalcTests.swift <<'SW'
           import XCTest
           @testable import Calc
           final class CalcTests: XCTestCase {
-            func testAddPasses() { XCTAssertEqual(add(2, 2), 4) }
-            func testAddPlannedFailure() { XCTAssertEqual(add(2, 2), 5, "planned-assert: 2+2 is not 5") }
+            func testPlusPasses() { XCTAssertEqual(plus(2, 2), 4) }
+            func testPlusPlannedFailure() { XCTAssertEqual(plus(2, 2), 5, "planned-assert: 2+2 is not 5") }
           }
           SW
           echo "::notice title=test-fail::package written"

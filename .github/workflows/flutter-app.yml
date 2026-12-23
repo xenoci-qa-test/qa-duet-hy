@@ -1,37 +1,32 @@
 name: flutter-app
 on:
   workflow_dispatch:
+concurrency:
+  group: qa-duet-flutter-app
 jobs:
-  f:
+  ios-sim:
     runs-on: xenobox-macos-latest
     timeout-minutes: 30
     steps:
-      - id: t
+      - name: machine
         run: |
-          a=no; [ -d fapp ] && a=yes
-          d=no; [ -d fapp/.dart_tool ] && d=yes
-          s=no; [ -d "${RUNNER_TOOL_CACHE:-/nonexistent}/flutter" ] && s=yes
-          p=no; [ -d "$HOME/.pub-cache" ] && p=yes
-          echo "FLSUM app_before=$a dart_tool_before=$d sdk_before=$s pub_cache_before=$p"
-          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+          case "$(command -v git)" in *homebrew*) img=homebrew-git ;; /usr/bin/*) img=apple-git ;; *) img=other ;; esac
+          echo "::notice title=flutter-app::image=$img ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 )) preinstalled_flutter=$(command -v flutter >/dev/null && echo yes || echo no)"
+          echo "T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: false
-      - run: |
-          echo "FLSUM setup_s=$(( $(date +%s) - ${{ steps.t.outputs.t0 }} ))"
-          if [ ! -d fapp ]; then flutter create --platforms=ios,macos fapp; fi
-          cd fapp
-          rc1=0
-          flutter test > ../t1.log 2>&1 || rc1=$?
-          tail -n 3 ../t1.log
-          rc2=$rc1
-          if [ "$rc1" != "0" ]; then
-            flutter clean > /dev/null 2>&1 || true
-            flutter pub get > /dev/null 2>&1 || true
-            rc2=0
-            flutter test > ../t2.log 2>&1 || rc2=$?
-            tail -n 3 ../t2.log
-          fi
-          echo "FLSUM test_rc1=$rc1 test_rc2_after_clean=$rc2"
-          exit $rc2
+      - name: flutter version and setup time
+        run: |
+          echo "::notice title=flutter-app::setup_secs=$(( $(date +%s) - T0 )) flutter=$(flutter --version 2>/dev/null | head -1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
+      - name: create and build a new app for the iOS simulator (no signing)
+        run: |
+          start=$(date +%s)
+          rc=0
+          flutter create --platforms=ios --project-name qa_flutter app > create.log 2>&1 || rc=$?
+          [ $rc -eq 0 ] || { tail -20 create.log; exit $rc; }
+          (cd app && flutter build ios --simulator --no-codesign) > build.log 2>&1 || rc=$?
+          tail -15 build.log
+          echo "::notice title=flutter-app::build_rc=$rc build_secs=$(( $(date +%s) - start ))"
+          exit $rc

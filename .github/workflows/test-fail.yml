@@ -1,0 +1,41 @@
+name: test-fail
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-test-fail
+jobs:
+  unit:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: make a tiny Swift package with one failing test
+        run: |
+          mkdir -p pkg/Sources/Calc pkg/Tests/CalcTests
+          cat > pkg/Package.swift <<'SW'
+          // swift-tools-version:5.9
+          import PackageDescription
+          let package = Package(name: "Calc", targets: [
+            .target(name: "Calc"),
+            .testTarget(name: "CalcTests", dependencies: ["Calc"])
+          ])
+          SW
+          cat > pkg/Sources/Calc/Calc.swift <<'SW'
+          public func add(_ a: Int, _ b: Int) -> Int { a + b }
+          SW
+          cat > pkg/Tests/CalcTests/CalcTests.swift <<'SW'
+          import XCTest
+          @testable import Calc
+          final class CalcTests: XCTestCase {
+            func testAddPasses() { XCTAssertEqual(add(2, 2), 4) }
+            func testAddPlannedFailure() { XCTAssertEqual(add(2, 2), 5, "planned-assert: 2+2 is not 5") }
+          }
+          SW
+          echo "::notice title=test-fail::package written"
+      - name: swift test (one test fails on purpose)
+        run: |
+          start=$(date +%s)
+          rc=0
+          (cd pkg && swift test) > st.log 2>&1 || rc=$?
+          tail -40 st.log
+          echo "::notice title=test-fail::swift_test_rc=$rc secs=$(( $(date +%s) - start ))"
+          exit $rc

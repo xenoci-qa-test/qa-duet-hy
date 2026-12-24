@@ -35,10 +35,15 @@ jobs:
           [ $rc -eq 0 ] || { tail -20 "$QA_BASE/create.log"; exit $rc; }
           gen="$QA_BASE/app/ios/Flutter/Generated.xcconfig"
           if [ -f "$gen" ]; then
+            real=$(cd "$QA_BASE" && pwd -P)
             root=$(sed -n 's/^FLUTTER_ROOT=//p' "$gen"); appp=$(sed -n 's/^FLUTTER_APPLICATION_PATH=//p' "$gen")
-            [ "$root" = "$QA_BASE/sdk" ] && r1=same || r1=differs
-            [ "$appp" = "$QA_BASE/app" ] && a1=same || a1=differs
-            echo "::notice title=qa-build::before_build root_vs_now=$r1 app_path_vs_now=$a1 logical_eq_real=$([ "$(cd "$QA_BASE" && pwd -P)" = "$QA_BASE" ] && echo yes || echo no)"
+            case "$root" in "$QA_BASE/sdk") r1=same_link ;; "$real/sdk") r1=same_real ;; *) r1=differs ;; esac
+            case "$appp" in "$QA_BASE/app") a1=same_link ;; "$real/app") a1=same_real ;; *) a1=differs ;; esac
+            echo "::notice title=qa-build::before_build root_vs_now=$r1 app_path_vs_now=$a1"
+          fi
+          if [ "$app_state" = reused ]; then
+            p=$(date +%s); (cd "$QA_BASE/app" && flutter pub get > pub.log 2>&1) || rc=$?
+            echo "::notice title=qa-build::pub_get_rc=$rc pub_get_secs=$(( $(date +%s) - p ))"
           fi
           (cd "$QA_BASE/app" && flutter build ios --simulator --no-codesign) > build.log 2>&1 || rc=$?
           mask() { sed -E -e 's#/[^ ]*\.xenoci-disk[^ ]*#<disk-path>#g' -e "s#$HOME#~#g" -e 's#/Users/[A-Za-z0-9._-]+#/Users/<u>#g'; }

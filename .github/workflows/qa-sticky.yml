@@ -8,31 +8,24 @@ jobs:
     runs-on: xenobox-macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          clean: false
-      - name: Flutter SDK kept in the workspace (reuse if present)
+      - name: big repository, full history, kept under DerivedData
         run: |
-          case "$(command -v git)" in *homebrew*) img=homebrew-git ;; /usr/bin/*) img=apple-git ;; *) img=other ;; esac
+          base="$HOME/Library/Developer/Xcode/DerivedData/qa-big"
+          mkdir -p "$base"
           t=$(date +%s)
-          if [ -x .flutter-sdk/bin/flutter ]; then
+          rc=0
+          if [ -d "$base/flutter/.git" ]; then
             state=reused
+            git -C "$base/flutter" fetch --quiet origin > "$base/fetch.log" 2>&1 || rc=$?
           else
             state=fresh
-            git clone --depth 1 -b stable https://github.com/flutter/flutter.git .flutter-sdk > clone.log 2>&1
+            rm -rf "$base/flutter"
+            git clone --quiet --no-checkout https://github.com/flutter/flutter.git "$base/flutter" > "$base/clone.log" 2>&1 || rc=$?
           fi
-          export PATH="$PWD/.flutter-sdk/bin:$PATH"
-          flutter --disable-analytics > /dev/null 2>&1 || true
-          flutter precache --ios > pre.log 2>&1
-          echo "$PWD/.flutter-sdk/bin" >> "$GITHUB_PATH"
-          echo "::notice title=qa-sticky::image=$img ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 )) state=$state setup_secs=$(( $(date +%s) - t )) flutter=$(flutter --version 2>/dev/null | head -1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
-      - name: create (once) and build the app for the iOS simulator
-        run: |
-          start=$(date +%s)
-          rc=0
-          [ -d app ] || flutter create --platforms=ios --project-name qa_flutter app > create.log 2>&1 || rc=$?
-          [ $rc -eq 0 ] || { tail -20 create.log; exit $rc; }
-          (cd app && flutter build ios --simulator --no-codesign) > build.log 2>&1 || rc=$?
-          tail -6 build.log
-          echo "::notice title=qa-sticky::build_rc=$rc build_secs=$(( $(date +%s) - start ))"
+          secs=$(( $(date +%s) - t ))
+          [ $rc -eq 0 ] || { tail -5 "$base/clone.log" "$base/fetch.log" 2>/dev/null; }
+          commits=$(git -C "$base/flutter" rev-list --count --all 2>/dev/null || echo 0)
+          echo "::notice title=qa-sticky::state=$state rc=$rc git_secs=$secs git_mb=$(du -sm "$base/flutter/.git" | cut -f1) commits=$commits ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
+          c=$(date +%s); git -C "$base/flutter" checkout --quiet -f origin/master 2>/dev/null || git -C "$base/flutter" checkout --quiet -f FETCH_HEAD 2>/dev/null || true
+          echo "::notice title=qa-sticky::checkout_secs=$(( $(date +%s) - c )) files=$(git -C "$base/flutter" ls-files | wc -l | tr -d ' ')"
           exit $rc

@@ -1,0 +1,35 @@
+name: qa-probe
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-qa-probe
+jobs:
+  probe:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: which folders survive to the next job
+        run: |
+          now=$(date +%s)
+          out=""
+          for pair in \
+            "ws:$GITHUB_WORKSPACE/.qa-mark" \
+            "ws_sub:$GITHUB_WORKSPACE/keep/deep/.qa-mark" \
+            "home:$HOME/.qa-mark" \
+            "deriveddata:$HOME/Library/Developer/Xcode/DerivedData/qa-mark/.qa-mark" \
+            "caches:$HOME/Library/Caches/qa-mark/.qa-mark" \
+            "cocoapods:$HOME/Library/Caches/CocoaPods/qa-mark/.qa-mark" \
+            "pubcache:$HOME/.pub-cache/qa-mark/.qa-mark" \
+            "toolcache:$RUNNER_TOOL_CACHE/qa-mark/.qa-mark" \
+            "tmp:/tmp/qa-mark/.qa-mark"; do
+            label=${pair%%:*}; f=${pair#*:}
+            if [ -f "$f" ]; then prev="kept($(( now - $(cat "$f") ))s)"; else prev=none; fi
+            rc=0; mkdir -p "$(dirname "$f")" 2>/dev/null && echo "$now" > "$f" 2>/dev/null || rc=1
+            [ $rc -eq 0 ] && w=ok || w=nowrite
+            out="$out $label=$prev/$w"
+          done
+          echo "::notice title=qa-probe::ws_hash=$(cd "$GITHUB_WORKSPACE" && pwd -P | shasum | cut -c1-8) ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
+          echo "::notice title=qa-probe::$out"

@@ -33,7 +33,15 @@ jobs:
           rc=0
           if [ -d "$QA_BASE/app/ios" ]; then app_state=reused; else app_state=fresh; rm -rf "$QA_BASE/app"; (cd "$QA_BASE" && flutter create --platforms=ios --project-name qa_flutter app > create.log 2>&1) || rc=$?; fi
           [ $rc -eq 0 ] || { tail -20 "$QA_BASE/create.log"; exit $rc; }
+          gen="$QA_BASE/app/ios/Flutter/Generated.xcconfig"
+          if [ -f "$gen" ]; then
+            root=$(sed -n 's/^FLUTTER_ROOT=//p' "$gen"); appp=$(sed -n 's/^FLUTTER_APPLICATION_PATH=//p' "$gen")
+            [ "$root" = "$QA_BASE/sdk" ] && r1=same || r1=differs
+            [ "$appp" = "$QA_BASE/app" ] && a1=same || a1=differs
+            echo "::notice title=qa-build::before_build root_vs_now=$r1 app_path_vs_now=$a1 logical_eq_real=$([ "$(cd "$QA_BASE" && pwd -P)" = "$QA_BASE" ] && echo yes || echo no)"
+          fi
           (cd "$QA_BASE/app" && flutter build ios --simulator --no-codesign) > build.log 2>&1 || rc=$?
-          tail -6 build.log
+          mask() { sed -E -e 's#/[^ ]*\.xenoci-disk[^ ]*#<disk-path>#g' -e "s#$HOME#~#g" -e 's#/Users/[A-Za-z0-9._-]+#/Users/<u>#g'; }
+          if [ $rc -ne 0 ]; then grep -n -i -E 'error|failed|warning: unable|no such file' build.log | tail -30 | mask; else tail -6 build.log | mask; fi
           echo "::notice title=qa-build::app=$app_state build_rc=$rc build_secs=$(( $(date +%s) - start ))"
           exit $rc

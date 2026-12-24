@@ -1,6 +1,9 @@
 name: qa-probe
 on:
   workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
 concurrency:
   group: qa-duet-qa-probe
 jobs:
@@ -8,31 +11,23 @@ jobs:
     runs-on: xenobox-macos-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          clean: false
-      - name: which folders survive to the next job
+      - name: re-run only the failed leg of the last failed qa-test run
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          now=$(date +%s)
-          fill="$HOME/Library/Developer/Xcode/DerivedData/qa-mark/filler.bin"
-          if [ -f "$fill" ]; then filler=kept; else filler=new; mkdir -p "$(dirname "$fill")"; dd if=/dev/urandom of="$fill" bs=1048576 count=600 2>/dev/null; fi
-          echo "::notice title=qa-probe::filler=$filler filler_mb=$(( $(stat -f %z "$fill") / 1048576 ))"
-          out=""
-          for pair in \
-            "ws:$GITHUB_WORKSPACE/.qa-mark" \
-            "ws_sub:$GITHUB_WORKSPACE/keep/deep/.qa-mark" \
-            "home:$HOME/.qa-mark" \
-            "deriveddata:$HOME/Library/Developer/Xcode/DerivedData/qa-mark/.qa-mark" \
-            "caches:$HOME/Library/Caches/qa-mark/.qa-mark" \
-            "cocoapods:$HOME/Library/Caches/CocoaPods/qa-mark/.qa-mark" \
-            "pubcache:$HOME/.pub-cache/qa-mark/.qa-mark" \
-            "toolcache:$RUNNER_TOOL_CACHE/qa-mark/.qa-mark" \
-            "tmp:/tmp/qa-mark/.qa-mark"; do
-            label=${pair%%:*}; f=${pair#*:}
-            if [ -f "$f" ]; then prev="kept($(( now - $(cat "$f") ))s)"; else prev=none; fi
-            rc=0; mkdir -p "$(dirname "$f")" 2>/dev/null && echo "$now" > "$f" 2>/dev/null || rc=1
-            [ $rc -eq 0 ] && w=ok || w=nowrite
-            out="$out $label=$prev/$w"
+          api="https://api.github.com/repos/$REPO/actions"
+          h1="Authorization: Bearer $TOKEN"; h2="Accept: application/vnd.github+json"
+          rid=$(curl -s -H "$h1" -H "$h2" "$api/workflows/qa-test.yml/runs?status=failure&per_page=1" | grep -m1 -oE '"id": *[0-9]+' | grep -oE '[0-9]+$')
+          echo "::notice title=qa-probe::qa_test_run=$rid"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "$h1" -H "$h2" "$api/runs/$rid/rerun-failed-jobs")
+          echo "::notice title=qa-probe::rerun_http=$code at=$(date -u +%H:%M:%S)"
+          st=none; at=none
+          for i in 1 2 3 4 5 6 7 8 9; do
+            sleep 10
+            body=$(curl -s -H "$h1" -H "$h2" "$api/runs/$rid")
+            st=$(echo "$body" | grep -m1 -oE '"status": *"[a-z_]+"' | grep -oE '[a-z_]+"$' | tr -d '"')
+            at=$(echo "$body" | grep -m1 -oE '"run_attempt": *[0-9]+' | grep -oE '[0-9]+$')
+            echo "t=$(( i * 10 ))s status=$st attempt=$at"
           done
-          echo "::notice title=qa-probe::ws_hash=$(cd "$GITHUB_WORKSPACE" && pwd -P | shasum | cut -c1-8) ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 ))"
-          echo "::notice title=qa-probe::$out"
+          echo "::notice title=qa-probe::after_90s status=$st attempt=$at"

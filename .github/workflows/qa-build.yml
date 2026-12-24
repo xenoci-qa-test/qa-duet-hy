@@ -1,0 +1,39 @@
+name: qa-build
+on:
+  workflow_dispatch:
+concurrency:
+  group: qa-duet-qa-build
+jobs:
+  app:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Flutter SDK kept under DerivedData (reuse if present)
+        run: |
+          case "$(command -v git)" in *homebrew*) img=homebrew-git ;; /usr/bin/*) img=apple-git ;; *) img=other ;; esac
+          base="$HOME/Library/Developer/Xcode/DerivedData/qa-flutter"
+          mkdir -p "$base"
+          t=$(date +%s)
+          if [ -x "$base/sdk/bin/flutter" ]; then
+            state=reused
+          else
+            state=fresh
+            rm -rf "$base/sdk"
+            git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$base/sdk" > "$base/clone.log" 2>&1
+          fi
+          export PATH="$base/sdk/bin:$PATH"
+          flutter --disable-analytics > /dev/null 2>&1 || true
+          flutter precache --ios > "$base/pre.log" 2>&1
+          echo "$base/sdk/bin" >> "$GITHUB_PATH"
+          echo "QA_BASE=$base" >> "$GITHUB_ENV"
+          echo "::notice title=qa-build::image=$img ncpu=$(sysctl -n hw.ncpu) mem_gb=$(( $(sysctl -n hw.memsize) / 1073741824 )) state=$state setup_secs=$(( $(date +%s) - t )) sdk_mb=$(du -sm "$base/sdk" | cut -f1)"
+      - name: create (once) and build the app for the iOS simulator
+        run: |
+          start=$(date +%s)
+          rc=0
+          if [ -d "$QA_BASE/app/ios" ]; then app_state=reused; else app_state=fresh; rm -rf "$QA_BASE/app"; (cd "$QA_BASE" && flutter create --platforms=ios --project-name qa_flutter app > create.log 2>&1) || rc=$?; fi
+          [ $rc -eq 0 ] || { tail -20 "$QA_BASE/create.log"; exit $rc; }
+          (cd "$QA_BASE/app" && flutter build ios --simulator --no-codesign) > build.log 2>&1 || rc=$?
+          tail -6 build.log
+          echo "::notice title=qa-build::app=$app_state build_rc=$rc build_secs=$(( $(date +%s) - start ))"
+          exit $rc
